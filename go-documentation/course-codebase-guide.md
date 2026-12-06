@@ -279,7 +279,7 @@ flowchart TD
 
 ## 🔴 Этап 4. Распределенные системы, микросервисы, Modern Go и интервью (Уроки 17–22)
 
-Финальный этап обучения, формирующий квалификацию Senior-разработчика: проектирование по принципам Чистой Архитектуры, микросервисы в Docker и Kubernetes, шины событий Apache Kafka, кэширование в Redis/Memcached (проект **lynks**), высоконагруженные финансовые сервисы (**wallet** 1000+ RPS), возможности современного Go 1.21–1.24+ (`log/slog`, `iter.Seq`, enhanced routing) и всесторонняя подготовка к собеседованиям.
+Финальный этап обучения, формирующий квалификацию Senior-разработчика: проектирование по принципам Чистой Архитектуры, микросервисы в Docker и Kubernetes, шины событий Apache Kafka (урок 19 / homework-19), кэширование в Redis (проект **lynks**: shortener + memcache), высоконагруженные финансовые сервисы (**wallet** 1000+ RPS), возможности современного Go 1.21–1.24+ (`log/slog`, `iter.Seq`, enhanced routing) и всесторонняя подготовка к собеседованиям.
 
 ---
 
@@ -388,9 +388,8 @@ graph LR
     subgraph P2["Проект 2: Микросервисы Lynks (Уроки 18–20)"]
         B1["Shortener (Go, Clean Arch)"] --> B2["Memcache / Redis (Cache-Aside)"]
         B1 --> B3["PostgreSQL (Хранилище)"]
-        B1 --> B4["Kafka (Шина событий)"]
-        B4 --> B5["Analytics (Консьюмер)"]
         B1 --> B6["Prometheus (Метрики)"]
+        B7["homework-19: Kafka Analytics"] -.-> B1
     end
 
     subgraph P3["Проект 3: High-Load сервис Wallet (1000+ RPS)"]
@@ -404,7 +403,7 @@ graph LR
 1. **[GoSearch](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/GoSearch)**:
    - Проходит эволюцию от простого консольного скрипта до распределенной поисковой службы с инвертированным индексом, бинарным поиском, TCP-сокетами, веб-интерфейсом и REST API.
 2. **[lynks](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lynks)**:
-   - Комплексный микросервисный сервис сокращения ссылок: архитектура Cache-Aside с Redis и PostgreSQL, асинхронный сбор аналитики через Kafka, сбор метрик хитов/промахов для Prometheus и E2E тесты в Docker Compose.
+   - Микросервисный URL shortener: Cache-Aside (`shortener` + `memcache`/Redis + PostgreSQL), метрики Prometheus и E2E в Docker Compose. Асинхронная аналитика через Kafka отрабатывается в **[homework-19](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/19-queue/homework-19)** и не является обязательной частью текущего дерева `lynks/`.
 3. **[wallet](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet)**:
    - Высоконагруженный финансовый REST-сервис управления балансом (1000+ RPS на кошелек): сериализация через шардированный `KeyLocker` (4096 шардов), атомарный SQL UPDATE, пул `pgxpool`, строгая изоляция транзакций, Docker Compose и e2e тесты на состояние гонки (`-race`).
 
