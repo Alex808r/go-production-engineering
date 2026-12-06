@@ -4,58 +4,68 @@
 
 > [!IMPORTANT]
 > 📚 **Модульная библиотека Go Core (7 томов):**
-> Для обеспечения максимальной производительности редакторов и 100% стабильной подсветки синтаксиса база знаний разделена на 7 специализированных томов (примерно по 1 600–4 200 строк каждый).
-> 
-> - 📘 **[Том 1.1: Основы языка, синтаксис и функции](01-go-core-basics.md)** (Разделы 0–3)
-> - 📘 **[Том 1.2: Коллекции, структуры данных и память](01-go-core-data-structures.md)** (Разделы 4–8)
-> - 📗 **[Том 2: ООП, Методы, Интерфейсы, I/O и Ошибки](02-go-core-oop-methods.md)** (Разделы 9–10)
-> - 📙 **[Том 3: Конкурентность, Многопоточность и Go Runtime](03-go-core-concurrency.md)** (Разделы 11, 14, 15, 16)
-> - 📕 **[Том 4: Backend, Web, Базы данных, Сокеты и Время](04-go-core-backend-web.md)** (Разделы 12, 13, 28, 29)
-> - 📓 **[Том 5: Тестирование, Архитектура и Микросервисы](05-go-core-testing-arch.md)** (Разделы 17–25)
-> - 📔 **[Том 6: Алгоритмы, Структуры данных и STAR-интервью](06-go-core-algorithms-interview.md)** (Разделы 26–27, 30–36)
-> 
-> 💡 *При составлении энциклопедии использованы материалы книги **Джона Боднера «Learning Go: An Idiomatic Approach to Real-World Go Programming» (2nd Edition, 2024)**, а канонические примеры кода и паттерны взяты из официального репозитория [github.com/learning-go-book-2e](https://github.com/learning-go-book-2e).*
+> Для стабильной подсветки в редакторах энциклопедия разбита на тома (ориентир по объёму: ~1 800–4 700 строк на файл).
+>
+> - 📘 **[Том 1.1: Основы языка, синтаксис и функции](01-go-core-basics.md)** (Разделы 0–3, ~1 800 строк)
+> - 📘 **[Том 1.2: Коллекции, структуры данных и память](01-go-core-data-structures.md)** (Разделы 4–8, ~4 700 строк)
+> - 📗 **[Том 2: ООП, Методы, Интерфейсы, I/O и Ошибки](02-go-core-oop-methods.md)** (Разделы 9–10, ~2 700 строк)
+> - 📙 **[Том 3: Конкурентность, Многопоточность и Go Runtime](03-go-core-concurrency.md)** (Разделы 11, 14–16, ~2 600 строк)
+> - 📕 **[Том 4: Backend, Web, Базы данных, Сокеты и Время](04-go-core-backend-web.md)** (Разделы 12, 13, 28, 29, ~2 500 строк)
+> - 📓 **[Том 5: Тестирование, Архитектура и Микросервисы](05-go-core-testing-arch.md)** (Разделы 17–25, ~3 200 строк)
+> - 📔 **[Том 6: Алгоритмы, Структуры данных и STAR-интервью](06-go-core-algorithms-interview.md)** (Разделы 26–27, 30–36, ~3 400 строк)
+>
+> 💡 *При составлении энциклопедии использованы материалы книги **Джона Боднера «Learning Go: An Idiomatic Approach to Real-World Go Programming» (2nd Edition, 2024)** и репозиторий [github.com/learning-go-book-2e](https://github.com/learning-go-book-2e).*
+
+> [!NOTE]
+> **Нумерация разделов историческая (не «дыры»).** Разделы когда-то жили в одном файле и сохранили номера при нарезке на тома:
+> - том 3: **11**, затем **14–16** (12–13 ушли в том 4);
+> - том 4: **12, 13**, затем **28, 29** (сетевое/`time` добавились позже);
+> - том 6: **26–27**, затем **30–36** (28–29 в томе 4).
+> Читать лучше по [пути изучения](#-с-чего-начать-путь-изучения), а не строго по возрастанию номеров внутри файла.
 
 > [!TIP]
-> 🎯 **Практические задачники и гайды курса:**
-> - 🚀 **[go-modern-features-guide.md (Гайд по Modern Go 1.21–1.26+)](go-modern-features-guide.md)** — разбор `log/slog`, `iter.Seq`, Swiss Tables, `weak`, `testing/synctest`, `sync.WaitGroup.Go`, `os.Root`, `GOMEMLIMIT` и `automaxprocs`.
-> - ⚡ **[go-std-collections-guide.md (Справочник по strings, slices, maps и errors)](go-std-collections-guide.md)** — шпаргалка и cookbook по самым частым операциям, методам и ловушкам стандартных пакетов Go.
-> - 💡 **[go-secrets-and-traps-guide.md (Секреты, подводные камни и Best Practices Go)](go-secrets-and-traps-guide.md)** — глубокие знания из Uber Go Style Guide и 100 Go Mistakes: struct padding, утечки памяти срезов и map, эволюция и аллокации таймеров (Go < 1.23 leak vs Go 1.23+ GC), cgroups CPU Throttling в k8s (Go 1.25 native vs automaxprocs), ёмкость каналов и typed nil.
-> - 🏭 **[go-production-backend-guide.md (Гайд по Промышленной разработке на Go)](go-production-backend-guide.md)** — от учебного кода к боевому Enterprise-сервису: Cleanenv (12-Factor), Graceful Shutdown, `sqlc` + миграции, Prometheus + OpenTelemetry, Resilient HTTP-Client, валидация DTO, JWT, Multi-Stage Dockerfile, GitHub Actions CI/CD, Apache Kafka (Transactional Outbox & DLQ), gRPC Interceptors и AppSec (OWASP Top-10).
-> - 🏢 **[real-world-go-development-guide.md (Реальная работа Go-разработчика: Процессы, Задачи и Код)](real-world-go-development-guide.md)** — как устроена коммерческая разработка: Agile-цикл (PRD -> RFC -> PR -> Canary), инструментарий (k8s/k9s, Kafka UI, Grafana/Tempo), 5 боевых задач с кодом (идемпотентные вебхуки, Kafka consumer + DLQ, singleflight от Thundering Herd, Cron с Advisory Lock, Zero-Downtime миграции) и боевой чеклист Code Review.
-> - 🐳 **[docker-and-compose-starter-guide.md (Гайд по Docker и Docker Compose с нуля)](docker-and-compose-starter-guide.md)** — ментальная модель контейнеризации, шпаргалка по CLI, тома и сети, Multi-Stage Dockerfile (до 15 МБ), готовый compose-шаблон (Go + Postgres + Redis) и топ-10 ошибок новичков.
-> - 🐧 **[go-os-and-linux-interview-guide.md (Гайд по ОС, Ядру Linux, Сетям и Системному программированию)](go-os-and-linux-interview-guide.md)** — виртуальная память, TLB, Hugepages, сисколы, user/kernel space, futex, файловые дескрипторы (lsof +L1 space leak), OOM Killer (RSS vs VIRT), процессы vs потоки (task_struct, clone, IPC), top 146% CPU и CFS scheduler, сигналы (SIGTERM 15 vs SIGKILL 9), HTTP-протокол, cookie-free domains, балансировка нагрузки и прокси.
-> - 🎯 **[homework-tasks.md (Практический задачник Goflex & GoSearch)](homework-tasks.md)**
-> - 🗄️ **[go-database-interview-guide.md (Гайд по Базам Данных)](go-database-interview-guide.md)**
-> - 💻 **[go-livecoding-guide.md (Live-Coding на Go: 52 задачи + Гайд по интервью)](go-livecoding-guide.md)** — топ задач от Junior до Senior, 5-шаговый фреймворк решения, табличные тесты и топ-10 вопросов с подвохом.
-> - 🗄️ **[sql-livecoding-guide.md (Live SQL Задачник: 33 задачи)](sql-livecoding-guide.md)** — практические задачи с собеседований (Junior/Middle/Senior): оконные функции, JOIN, пагинация, блокировки, UPSERT, EXPLAIN ANALYZE.
-> - 🏛️ **[go-system-design-guide.md (System Design для Go)](go-system-design-guide.md)**
-> - 🧩 **[go-design-patterns-guide.md (Паттерны проектирования в Go: GoF, Concurrency & Highload)](go-design-patterns-guide.md)** — полное руководство по архитектурным и конкурентным паттернам с обоснованием и антипаттернами
-> - 📊 **[mermaid-diagrams (Стандарты визуализации архитектуры Mermaid)](mermaid-diagrams/README.md)** — скилл и палитра для построения диаграмм C4, Sequence, State Machine и Flowchart.
-> - 🗺️ **[course-codebase-guide.md (Путеводитель по кодовой базе и дорожной карте)](course-codebase-guide.md)** — сквозная карта: 22 лекционных модуля (00–22), продакшен-проекты GoSearch, Lynks и Highload Wallet (1000+ RPS), навигатор по домашним заданиям и гайдам.
-- 🧠 **[anthropic-claude-code-playbook.md (Anthropic Engineering Playbook: Claude Code, Evals, Memory & Teams)](anthropic-claude-code-playbook.md)** — опыт команды Anthropic Applied AI (Code with Claude London): Evals от v0 к Production, Progressive Disclosure через Skills, Verification-First и DOM-контракты, Routines (/schedule), Agent Memory Stores & Dreaming, трансформация инженерной культуры.
+> 🎯 **Практические задачники и гайды** (полный список со ссылками — в [оглавлении гайдов](#-гайды-и-практикумы)): modern Go, secrets/traps, production backend, Docker, Linux/OS, БД, live-coding, system design, patterns, roadmap курса, Anthropic playbook.
 
 ---
 
 ## 🧭 С чего начать: путь изучения
 
 > [!NOTE]
-> **Для кого эта библиотека.** Тома 1–2 рассчитаны на человека, который начинает Go «с нуля» (базовое знание любого языка программирования желательно, но не обязательно). Тома 3–6 углубляются в конкурентность, runtime, веб-разработку, архитектуру и подготовку к собеседованиям.
+> **Для кого эта библиотека.** Тома 1–2 — старт «с нуля» (желательно базовое знание любого языка). Тома 3–6 — конкурентность, runtime, веб, архитектура, собеседования.
+> **Алгоритмы раньше этапа 6:** разделы [26–27](06-go-core-algorithms-interview.md#26-базовые-алгоритмы-и-o-нотация-в-go) (и уроки `03-algorithms` / `04-datastructs`) можно читать сразу после тома 1.2 — в пути они стоят в конце только потому, что том 6 совмещён с интервью-блоком.
+> **Мостики Ruby** в томах 1.2 и 2 — сознательные сравнения для смены стека, не канон Go.
 
 | Этап | Что читать | Чему научитесь | Примеры кода лекций | Домашние задания и решения |
 | :--- | :--- | :--- | :--- | :--- |
 | **0. Подготовка** | [Том 1.1: разд. 0.1–0.8](01-go-core-basics.md#0-основы-языка-go-старт-с-нуля) | Установить Go, `go mod init`, тулчейн, ввод-вывод `fmt` | [00-docs](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/00-docs), [01-intro](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/01-intro) | [Уроки 1–3 (Goflex)](homework-tasks.md#урок-1-первая-программа-и-базовый-ввод-вывод-fmt) |
-| **1. Основы языка** | [Том 1.1: разд. 1–3](01-go-core-basics.md#1-управление-потоком-control-flow),<br>[Том 1.2: разд. 4–8](01-go-core-data-structures.md#4-строки-байты-и-руны-strings-bytes--runes) | Управление потоком, функции, срезы, мапы, указатели, структуры | [02-syntax](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/02-syntax) | [Уроки 4–8 (Goflex)](homework-tasks.md#урок-4-условия-if-с-областью-видимости-и-switch), [homework-02 (GoSearch Crawler)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/02-syntax/homework-02) |
+| **1. Основы языка** | [Том 1.1: разд. 1–3](01-go-core-basics.md#1-управление-потоком-control-flow),<br>[Том 1.2: разд. 4–8](01-go-core-data-structures.md#4-строки-байты-и-руны-strings-bytes--runes);<br>опционально сразу [том 6 §26–27](06-go-core-algorithms-interview.md#26-базовые-алгоритмы-и-o-нотация-в-go) | Управление потоком, функции, срезы, мапы, указатели, структуры (+ ранние алгоритмы по желанию) | [02-syntax](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/02-syntax), [03-algorithms](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/03-algorithms), [04-datastructs](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/04-datastructs) | [Уроки 4–8 (Goflex)](homework-tasks.md#урок-4-условия-if-с-областью-видимости-и-switch), [homework-02](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/02-syntax/homework-02), [homework-03](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/03-algorithms/homework-03), [homework-04](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/04-datastructs/homework-04) |
 | **2. Абстракции и I/O** | [Том 2: разд. 9–10](02-go-core-oop-methods.md) | Методы, интерфейсы, полиморфизм, ошибки, `io.Reader/Writer` | [05-io](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/05-io), [06-oop](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/06-oop), [09-interfaces](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/09-interfaces) | [Урок 9](homework-tasks.md#урок-9-интерфейсы-полиморфизм-и-type-switch), [homework-05 (I/O & Cache)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/05-io/homework-05), [homework-06 (OOP Engine)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/06-oop/homework-06), [homework-09 (Ifaces)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/09-interfaces/homework-09) |
 | **3. Конкурентность** | [Том 3: разд. 11, 14–16](03-go-core-concurrency.md) | Горутины, каналы, `sync`, `context`, планировщик GMP, GC | [10-concurrency](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency), [21-interview](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/21-interview) | [Урок 10](homework-tasks.md#урок-10-конкурентность-горутины-каналы-sync-worker-pool-context), [homework-10 (Ping-Pong)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency/homework-10), [Live-coding (52 задачи)](go-livecoding-guide.md) |
 | **4. Backend & Сеть** | [Том 4: разд. 12, 13, 28, 29](04-go-core-backend-web.md) | TCP-сокеты, HTTP, REST API, PostgreSQL, `pgxpool`, время | [11-network](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/11-network), [12-web-apps](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/12-web-apps), [13-api](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/13-api), [15-sql](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/15-sql), [16-db-apps](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/16-db-apps) | [Уроки 11–12](homework-tasks.md#урок-11-web-http-rest-api-и-middleware), [homework-11 (TCP)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/11-network/homework-11), [homework-12 (Web)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/12-web-apps/homework-12), [homework-13 (REST)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/13-api/homework-13), [homework-15 (SQL)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/15-sql/homework-15), [homework-16 (Repository)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/16-db-apps/homework-16) |
 | **5. Инженерия & Архитектура** | [Том 5: разд. 17–25](05-go-core-testing-arch.md) | Тесты, бенчмарки, `pprof`, Clean Arch, gRPC, очереди, микросервисы, Highload (1000+ RPS) | [07-testing](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/07-testing), [08-prof_debug](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/08-prof_debug), [14-RPC](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/14-RPC), [17-system-design](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/17-system-design), [18-microservices](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/18-microservices), [19-queue](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/19-queue), [20-NoSQL](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/20-NoSQL), [wallet](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet) | [homework-07 (TDD)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/07-testing/homework-07), [homework-08 (pprof)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/08-prof_debug/homework-08), [homework-14 (RPC)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/14-RPC/homework-14), [homework-17 (Clean Arch)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/17-system-design/homework-17), [homework-18 (Docker)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/18-microservices/homework-18), [homework-19 (Kafka)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/19-queue/homework-19), [homework-20 (Lynks)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/20-NoSQL/homework-20), [wallet (1000+ RPS)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet) |
 | **6. Алгоритмы & Собеседования** | [Том 6: разд. 26–27, 30–36](06-go-core-algorithms-interview.md),<br>[Linux Guide](go-os-and-linux-interview-guide.md),<br>[AGENTS.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/AGENTS.md) | Сложность $O$, поиск, списки, деревья, heap, собеседование, ядро Linux, AI-Pairing | [03-algorithms](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/03-algorithms), [04-datastructs](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/04-datastructs), [21-interview](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/21-interview) | [homework-03 (Index)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/03-algorithms/homework-03), [homework-04 (List)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/04-datastructs/homework-04), [Live-Coding (52 задачи)](go-livecoding-guide.md), [SQL-Задачи (33 задачи)](sql-livecoding-guide.md), [Linux Guide](go-os-and-linux-interview-guide.md) |
 
-**Как читать:** каждый раздел состоит из объяснения, примеров кода и «ловушек». Примеры лучше *набирать руками и запускать* (`go run .`), а не только читать. Блоки «🛡️ вопросы собеседований» и разборы внутренних структур (hchan, hmap, GMP) на первом проходе можно пропустить и вернуться к ним после практики. Краткая справка по синтаксису и командам — в [go-core-cheatsheet.md](go-core-cheatsheet.md).
+**Как читать:** каждый раздел — объяснение, код и «ловушки». Примеры лучше *набирать и запускать* (`go run .`). Блоки «🛡️ собеседования» и разборы runtime (hchan, hmap, GMP) на первом проходе можно пропустить. Шпаргалка: [go-core-cheatsheet.md](go-core-cheatsheet.md).
 
 > [!IMPORTANT]
-> **Версии Go.** Материал ориентирован на актуальные версии языка (примеры проверялись с Go 1.25+; отдельные возможности помечены версией, например «Go 1.22+»). Если у вас старый Go, обновитесь: <https://go.dev/dl/>. Версию проверяет команда `go version`, минимальную версию модуля задаёт строка `go 1.xx` в `go.mod`.
+> **Версии Go.** Ориентир — Go 1.25+ (отдельные фичи помечены, например «Go 1.22+»). Обновление: <https://go.dev/dl/>. Локально: `go version`; в модуле — строка `go 1.xx` в `go.mod`.
+
+### Канон томов vs спутниковые гайды
+
+При расхождении деталей **канон — том энциклопедии**; гайд — сжатый/прикладной срез или чеклист. Не размножайте правки только в одном месте.
+
+| Тема | Канон (том) | Спутник (гайд) |
+| :--- | :--- | :--- |
+| Синтаксис, пакеты, модули, GoDoc | [1.1 §0–3](01-go-core-basics.md), [5 §19](05-go-core-testing-arch.md#19-управление-зависимостями-go-modules-и-vendoring) | [cheatsheet](go-core-cheatsheet.md), [course-codebase-guide](course-codebase-guide.md) |
+| Слайсы, map, строки | [1.2 §4–8](01-go-core-data-structures.md) | [go-std-collections-guide](go-std-collections-guide.md) |
+| Ошибки, `%w`, `Join` | [2 §10](02-go-core-oop-methods.md#10-обработка-ошибок-error-handling) | [go-std-collections-guide](go-std-collections-guide.md) (кратко) |
+| Ловушки (padding, typed nil, каналы) | тома 1.2 / 3 + [§10](02-go-core-oop-methods.md#10-обработка-ошибок-error-handling) | [go-secrets-and-traps-guide](go-secrets-and-traps-guide.md) |
+| `slog`, Swiss Tables, synctest | [3](03-go-core-concurrency.md), [5 §17–18](05-go-core-testing-arch.md) | [go-modern-features-guide](go-modern-features-guide.md) |
+| HTTP, БД, сеть | [4](04-go-core-backend-web.md) | [go-database-interview-guide](go-database-interview-guide.md), [sql-livecoding-guide](sql-livecoding-guide.md) |
+| Docker / Compose | [5 §23](05-go-core-testing-arch.md#23-cloud-ready-приложения-и-12-factor-app-в-go), [6 §35](06-go-core-algorithms-interview.md#35-production-ready-сборка-dockerfile-и-cicd-линтинг) | [docker-and-compose-starter-guide](docker-and-compose-starter-guide.md) |
+| Production backend, Kafka, CI | [5 §21–25](05-go-core-testing-arch.md) | [go-production-backend-guide](go-production-backend-guide.md), [real-world-go-development-guide](real-world-go-development-guide.md) |
+| Паттерны / System Design | [5 §18, 25](05-go-core-testing-arch.md) | [go-design-patterns-guide](go-design-patterns-guide.md), [go-system-design-guide](go-system-design-guide.md) |
+| Алгоритмы и live-coding | [6 §26–27, 36](06-go-core-algorithms-interview.md) | [go-livecoding-guide](go-livecoding-guide.md) |
 
 ---
 
@@ -71,6 +81,10 @@
    - [Видимость идентификаторов: Экспортируемые (Public) vs Неэкспортируемые (Private)](01-go-core-basics.md#06-видимость-идентификаторов-экспортируемые-public-vs-неэкспортируемые-private)
    - [Базовый консольный ввод и вывод (fmt.Println, fmt.Printf, fmt.Scan)](01-go-core-basics.md#07-базовый-консольный-ввод-и-вывод-fmtprintln-fmtprintf-fmtscan)
    - [Структура проекта и CLI-команды тулчейна Go](01-go-core-basics.md#08-структура-проекта-и-cli-команды-тулчейна-go)
+     - [Пакет vs модуль (термины)](01-go-core-basics.md#081-пакет-vs-модуль-термины)
+     - [Имя пакета, каталог и путь импорта](01-go-core-basics.md#082-имя-пакета-каталог-и-путь-импорта)
+     - [Правила import](01-go-core-basics.md#083-правила-import)
+     - [GoDoc и pkgsite](01-go-core-basics.md#084-godoc-и-pkgsite)
 1. [**Управление потоком (Control Flow)**](01-go-core-basics.md#1-управление-потоком-control-flow)
    - [Блоки видимости, затенение переменных (Shadowing) и Universe Block](01-go-core-basics.md#10-блоки-видимости-затенение-переменных-shadowing-и-universe-block)
    - [Формы цикла for в Go](01-go-core-basics.md#11-формы-цикла-for-в-go)
@@ -272,10 +286,12 @@
 
    - [Ключевые команды go mod](05-go-core-testing-arch.md#191-ключевые-команды-go-mod)
    - [Назначение файлов go.mod и go.sum](05-go-core-testing-arch.md#192-назначение-файлов-gomod-и-gosum)
-   - [Эволюция публичного API через Type Aliases при рефакторинге](05-go-core-testing-arch.md#3-эволюция-публичного-api-через-алиасы-типов-type-aliases-при-рефакторинге)
+     - [Semantic Import Versioning](05-go-core-testing-arch.md#semantic-import-versioning-мажор--2)
+     - [Type Aliases при рефакторинге API](05-go-core-testing-arch.md#эволюция-публичного-api-через-алиасы-типов-type-aliases-при-рефакторинге)
    - [Встраивание файлов в бинарник: //go:embed (Go 1.16+)](05-go-core-testing-arch.md#193-встраивание-файлов-в-бинарник-goembed-go-116)
    - [Кодогенерация: go generate](05-go-core-testing-arch.md#194-кодогенерация-go-generate)
    - [Чтение метаданных сборки в runtime: debug.ReadBuildInfo()](05-go-core-testing-arch.md#195-чтение-метаданных-сборки-в-runtime-debugreadbuildinfo)
+   - [Workspaces (go.work), публикация модуля и GOPROXY](05-go-core-testing-arch.md#196-workspaces-gowork-публикация-модуля-и-goproxy)
 
 20. [**Удаленный вызов процедур (RPC, net/rpc) и gRPC**](05-go-core-testing-arch.md#20-удаленный-вызов-процедур-rpc-netrpc-и-grpc)
 
@@ -407,6 +423,33 @@
    - [Структура собеседования Go-разработчика и методология прохождения (Вебинар Дмитрия Титова, ВК)](06-go-core-algorithms-interview.md#365-структура-собеседования-go-разработчика-и-методология-прохождения-вебинар-дмитрия-титова-вк)
    - [Карьерная стратегия: Воронка HeadHunter, ATS/AI-фильтры резюме, Самопрезентация, Мотивационные вопросы и Торг за оффер](06-go-core-algorithms-interview.md#366-карьерная-стратегия-воронка-headhunter-atsai-фильтры-резюме-самопрезентация-мотивационные-вопросы-и-торг-за-оффер)
    - [Золотая библиотека первоисточников и ресурсов Go-разработчика](06-go-core-algorithms-interview.md#367-золотая-библиотека-первоисточников-и-ресурсов-go-разработчика)
+
+---
+
+## 📚 Гайды и практикумы
+
+Спутниковые материалы (не тома энциклопедии). Роль относительно канона — в [таблице выше](#канон-томов-vs-спутниковые-гайды).
+
+| Гайд | Назначение |
+| :--- | :--- |
+| [go-core-cheatsheet.md](go-core-cheatsheet.md) | Краткая шпаргалка синтаксиса и CLI |
+| [go-modern-features-guide.md](go-modern-features-guide.md) | Modern Go 1.21–1.26+ |
+| [go-std-collections-guide.md](go-std-collections-guide.md) | Cookbook `strings` / `slices` / `maps` / `errors` |
+| [go-secrets-and-traps-guide.md](go-secrets-and-traps-guide.md) | Ловушки Uber Style / 100 Go Mistakes |
+| [go-production-backend-guide.md](go-production-backend-guide.md) | Enterprise backend: CI, Kafka, gRPC, AppSec |
+| [real-world-go-development-guide.md](real-world-go-development-guide.md) | Процессы, боевые задачи, Code Review |
+| [docker-and-compose-starter-guide.md](docker-and-compose-starter-guide.md) | Docker / Compose с нуля |
+| [go-os-and-linux-interview-guide.md](go-os-and-linux-interview-guide.md) | ОС, Linux, сети к собеседованию |
+| [go-database-interview-guide.md](go-database-interview-guide.md) | БД к собеседованию и продакшену |
+| [go-livecoding-guide.md](go-livecoding-guide.md) | 52 задачи live-coding |
+| [sql-livecoding-guide.md](sql-livecoding-guide.md) | 33 SQL-задачи |
+| [go-system-design-guide.md](go-system-design-guide.md) | System Design для Go |
+| [go-design-patterns-guide.md](go-design-patterns-guide.md) | Паттерны GoF / concurrency / highload |
+| [homework-tasks.md](homework-tasks.md) | Задачник Goflex & GoSearch |
+| [course-codebase-guide.md](course-codebase-guide.md) | Дорожная карта курса и кодовой базы |
+| [mermaid-diagrams/README.md](mermaid-diagrams/README.md) | Стандарты Mermaid-диаграмм |
+| [ai-agents-guide.md](ai-agents-guide.md) | Подключение AI-агентов к репозиторию |
+| [anthropic-claude-code-playbook.md](anthropic-claude-code-playbook.md) | Anthropic Engineering Playbook |
 
 ---
 

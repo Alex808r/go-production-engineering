@@ -8,31 +8,33 @@
 
 ```text
 lynks/
-├── cmd/
-│   ├── shortener/server/main.go  # Точка входа сервиса Shortener (HTTP :8080)
-│   └── memcache/server/main.go   # Точка входа сервиса Memcache (HTTP :8082)
-├── pkg/
-│   ├── shortener/
-│   │   ├── api/                  # HTTP REST API, gorilla/mux, prometheus middleware
-│   │   ├── cacheclient/          # HTTP-клиент к сервису Memcache
-│   │   ├── config/               # Загрузка переменных окружения
-│   │   ├── metrics/              # Метрики Prometheus (Hits, Misses, Latency, Requests)
-│   │   ├── storage/              # Слой данных (PostgreSQL + Memory fallback)
-│   │   └── urls/                 # Криптографический генератор коротких ссылок (Shorten)
-│   └── memcache/
-│       ├── api/                  # HTTP REST API кэширования (/api/v1/cache)
-│       ├── config/               # Конфигурация портов и TTL
-│       ├── metrics/              # Метрики кэша (Total, Latency)
-│       ├── redis/                # Драйвер Redis с поддержкой TTL 24 часа
-│       └── store/                # Движок хранения (Redis + In-Memory Janitor с TTL)
-├── Dockerfile.memcache           # Многоэтапная сборка образа Memcache
-├── Dockerfile.shortener          # Многоэтапная сборка образа Shortener
-├── docker-compose.yml            # Полный оркестратор: Postgres, Redis, Memcache, Shortener
-├── schema.sql                    # DDL-схема PostgreSQL с B-Tree индексами
-├── e2e_test.go                   # Сквозное интеграционное E2E тестирование
-├── final.md                      # Исходное техническое задание курса
-└── README.md                     # Данная документация
+├── shortener/
+│   ├── cmd/server/main.go        # Точка входа Shortener (HTTP :8080)
+│   └── pkg/
+│       ├── api/                  # REST: shorten, redirect, healthz, metrics
+│       ├── cacheclient/          # HTTP-клиент к memcache
+│       ├── config/               # Переменные окружения
+│       ├── metrics/              # Prometheus (hits/misses/latency)
+│       ├── storage/              # PostgreSQL + Memory fallback
+│       └── urls/                 # Генератор коротких кодов (crypto/rand)
+├── memcache/
+│   ├── cmd/server/main.go        # Точка входа Memcache (HTTP :8082)
+│   └── pkg/
+│       ├── api/                  # REST: POST/GET /api/v1/cache
+│       ├── config/               # Порт, Redis, TTL
+│       ├── metrics/              # Метрики кэша
+│       ├── redis/                # Вспомогательный Redis-клиент
+│       └── store/                # Store: Redis + In-Memory (TTL 24h)
+├── Dockerfile.memcache
+├── Dockerfile.shortener
+├── docker-compose.yml            # Postgres, Redis, memcache, shortener
+├── schema.sql
+├── e2e_test.go
+├── final.md                      # ТЗ курса
+└── README.md
 ```
+
+> Kafka / analytics в этом каталоге **нет** — см. [homework-19](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/19-queue/homework-19) и [course-codebase-guide](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/course-codebase-guide.md).
 
 ---
 
@@ -89,10 +91,10 @@ sequenceDiagram
 
 ### 2. Сервис `memcache` (порт `8082`)
 - **`POST /api/v1/cache`** — Сохранение пары в кэш.
-  - Request body: `{ "key": "qz6d7", "value": "https://github.com/Alex808r/go-production-engineering" }`
+  - Request body: `{ "shortUrl": "qz6d7", "destination": "https://github.com/Alex808r/go-production-engineering" }`
   - Response: `201 Created`.
-- **`GET /api/v1/cache/{key}`** — Получение пары из кэша.
-  - Response: `200 OK` `{ "key": "qz6d7", "value": "https://..." }` или `404 Not Found`.
+- **`GET /api/v1/cache/{short}`** — Получение пары из кэша.
+  - Response: `200 OK` `{ "shortUrl": "qz6d7", "destination": "https://..." }` или `404 Not Found`.
 - **`GET /healthz`** — Проверка работоспособности.
 - **`GET /metrics`** — Экспорт метрик Prometheus.
 

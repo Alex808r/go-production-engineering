@@ -121,16 +121,16 @@ SELECT (
 #### 🎯 Условие:
 Дана таблица `employees (id, name, department_id, salary)`. Найдите сотрудника со второй по величине зарплатой в каждом отделе.
 
-#### ✅ Эталонное решение:
+#### ✅ Решение 1: Через оконную функцию `DENSE_RANK()` (Эталонное)
 ```sql
 WITH RankedEmployees AS (
-    SELECT 
+    SELECT
         id,
         name,
         department_id,
         salary,
         DENSE_RANK() OVER (
-            PARTITION BY department_id 
+            PARTITION BY department_id
             ORDER BY salary DESC
         ) AS salary_rank
     FROM employees
@@ -140,8 +140,31 @@ FROM RankedEmployees
 WHERE salary_rank = 2;
 ```
 
-* **План и Индекс:** Для ускорения необходим составной индекс:  
+* **План и Индекс:** Для ускорения необходим составной индекс:
   `CREATE INDEX idx_emp_dept_salary ON employees (department_id, salary DESC);`
+
+#### 💡 Решение 2: Без оконных функций (Коррелированный подзапрос + `MAX` — ANSI SQL)
+```sql
+WITH SecondMax AS (
+    SELECT
+        e1.department_id,
+        MAX(e1.salary) AS second_salary
+    FROM employees e1
+    WHERE e1.salary < (
+        SELECT MAX(e2.salary)
+        FROM employees e2
+        WHERE e2.department_id = e1.department_id
+    )
+    GROUP BY e1.department_id
+)
+SELECT e.department_id, e.id, e.name, e.salary
+FROM employees e
+JOIN SecondMax sm
+  ON e.department_id = sm.department_id
+ AND e.salary = sm.second_salary;
+```
+
+* **Плюсы и минусы:** Работает в любой реляционной СУБД без поддержки оконных функций и так же, как `DENSE_RANK() = 2`, возвращает всех сотрудников при совпадении второй зарплаты, но требует двух проходов/агрегаций.
 
 ---
 
@@ -150,16 +173,16 @@ WHERE salary_rank = 2;
 #### 🎯 Условие:
 Таблицы: `products (id, category_id, name)` и `order_items (id, product_id, quantity)`. Найти топ-3 товара с наибольшим суммарным объемом продаж в каждой категории.
 
-#### ✅ Эталонное решение:
+#### ✅ Решение 1: Через оконную функцию `ROW_NUMBER()` (Эталонное)
 ```sql
 WITH ProductSales AS (
-    SELECT 
+    SELECT
         p.category_id,
         p.id AS product_id,
         p.name AS product_name,
         COALESCE(SUM(oi.quantity), 0) AS total_sold,
         ROW_NUMBER() OVER (
-            PARTITION BY p.category_id 
+            PARTITION BY p.category_id
             ORDER BY COALESCE(SUM(oi.quantity), 0) DESC
         ) AS sales_rank
     FROM products p
@@ -173,6 +196,63 @@ ORDER BY category_id, sales_rank;
 ```
 
 > ⚠️ `ROW_NUMBER()` при равных продажах выберет «случайного» победителя. Если нужно, чтобы все товары с одинаковыми продажами попадали в топ вместе — используйте `RANK()`/`DENSE_RANK()`; если важен детерминизм — добавьте второй ключ сортировки (`, p.id`).
+
+#### 💡 Решение 2: Без оконных функций (Коррелированный подзапрос — ANSI SQL)
+```sql
+WITH ProductSales AS (
+    SELECT
+        p.category_id,
+        p.id AS product_id,
+        p.name AS product_name,
+        COALESCE(SUM(oi.quantity), 0) AS total_sold
+    FROM products p
+    LEFT JOIN order_items oi ON p.id = oi.product_id
+    GROUP BY p.category_id, p.id, p.name
+)
+SELECT ps1.category_id, ps1.product_id, ps1.product_name, ps1.total_sold
+FROM ProductSales ps1
+WHERE (
+    SELECT COUNT(*)
+    FROM ProductSales ps2
+    WHERE ps2.category_id = ps1.category_id
+      AND (
+          ps2.total_sold > ps1.total_sold
+          OR (ps2.total_sold = ps1.total_sold AND ps2.product_id < ps1.product_id)
+      )
+) < 3
+ORDER BY ps1.category_id, ps1.total_sold DESC, ps1.product_id;
+```
+
+* **Почему работает:** для каждого товара считается количество более продаваемых товаров в той же категории (с детерминированным тай-брейкером `product_id < ps1.product_id`). Если таких меньше 3 — товар попадает в Топ-3. Сложность — $O(M^2)$ на категорию, где $M$ — число товаров в категории.
+
+#### 💡 Решение 3: Без оконных функций (PostgreSQL `CROSS JOIN LATERAL`)
+```sql
+WITH ProductSales AS (
+    SELECT
+        p.category_id,
+        p.id AS product_id,
+        p.name AS product_name,
+        COALESCE(SUM(oi.quantity), 0) AS total_sold
+    FROM products p
+    LEFT JOIN order_items oi ON p.id = oi.product_id
+    GROUP BY p.category_id, p.id, p.name
+),
+Categories AS (
+    SELECT DISTINCT category_id FROM products
+)
+SELECT top.category_id, top.product_id, top.product_name, top.total_sold
+FROM Categories c
+CROSS JOIN LATERAL (
+    SELECT ps.category_id, ps.product_id, ps.product_name, ps.total_sold
+    FROM ProductSales ps
+    WHERE ps.category_id = c.category_id
+    ORDER BY ps.total_sold DESC, ps.product_id ASC
+    LIMIT 3
+) top
+ORDER BY top.category_id, top.total_sold DESC;
+```
+
+* **Когда полезен `LATERAL`:** когда категории и предрасчитанные продажи проиндексированы (например, в материализованном представлении или таблице с рейтингом). Тогда для каждой категории планировщик берёт ровно 3 записи по индексу (Index Scan + `LIMIT 3`) без полной сортировки таблицы.
 
 > [!TIP]
 > 💡 **Супер-лайфхак для Топ-1 в каждой категории (PostgreSQL `DISTINCT ON`):**  
@@ -325,6 +405,25 @@ ORDER BY paid_at;
 ```
 * **Когда предпочесть:** Когда требуется явно разбить расчет на промежуточные шаги или переиспользовать `daily_amount` в других подзапросах.
 
+#### 💡 Решение 3: Без оконных функций (`Self-Join` — классика SQL-92)
+```sql
+WITH DailyRevenue AS (
+    SELECT paid_at, SUM(amount) AS daily_amount
+    FROM payments
+    GROUP BY paid_at
+)
+SELECT
+    d1.paid_at,
+    d1.daily_amount,
+    SUM(d2.daily_amount) AS running_total
+FROM DailyRevenue d1
+JOIN DailyRevenue d2
+  ON d2.paid_at <= d1.paid_at
+GROUP BY d1.paid_at, d1.daily_amount
+ORDER BY d1.paid_at;
+```
+* **Сравнение производительности:** `Self-Join` по условию `<=` образует треугольное соединение со сложностью $O(N^2)$, где $N$ — число уникальных дней. На больших временных рядах оконная функция (`SUM(...) OVER`) выигрывает на порядки ($O(N \log N)$ или $O(N)$ при наличии индекса), но знать вариант через `Self-Join` важно для собеседований.
+
 ---
 
 ### Задача 8: Скользящее среднее за 7 дней (Moving Average)
@@ -370,6 +469,25 @@ ORDER BY paid_at;
 
 > ⚠️ `ROWS BETWEEN 6 PRECEDING` берёт 6 **предыдущих строк**, а не 6 предыдущих **дней**: если в данных есть дни без платежей (пропуски дат), окно «растянется» на больше чем 7 календарных дней. Для настоящего календарного окна используйте `RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW` (PostgreSQL 11+) либо сначала дополните ряд недостающими датами через `generate_series`. Также учтите, что в первые 6 дней среднее считается по неполному окну.
 
+#### 💡 Решение 3: Без оконных функций (`Self-Join` с календарным интервалом)
+```sql
+WITH DailyRevenue AS (
+    SELECT paid_at, SUM(amount) AS daily_amount
+    FROM payments
+    GROUP BY paid_at
+)
+SELECT
+    d1.paid_at,
+    d1.daily_amount,
+    ROUND(AVG(d2.daily_amount), 2) AS moving_avg_7d
+FROM DailyRevenue d1
+JOIN DailyRevenue d2
+  ON d2.paid_at BETWEEN d1.paid_at - INTERVAL '6 days' AND d1.paid_at
+GROUP BY d1.paid_at, d1.daily_amount
+ORDER BY d1.paid_at;
+```
+* **Плюс этого варианта:** помимо отсутствия оконных функций, условие `BETWEEN ... - INTERVAL '6 days'` автоматически формирует **честное 7-календарное-дневное окно** даже при наличии пропусков в датах.
+
 ---
 
 ### Задача 9: Разница с предыдущим днем (Delta через LAG)
@@ -414,6 +532,54 @@ GROUP BY paid_at
 ORDER BY paid_at;
 ```
 
+#### 💡 Решение 3: Без оконных функций (`LEFT JOIN` для непрерывных дат и `LATERAL` при пропусках)
+```sql
+-- Вариант А: строго вчерашний календарный день (LEFT JOIN)
+WITH DailySales AS (
+    SELECT paid_at, SUM(amount) AS current_day_sales
+    FROM payments
+    GROUP BY paid_at
+)
+SELECT
+    curr.paid_at,
+    curr.current_day_sales,
+    prev.current_day_sales AS prev_day_sales,
+    ROUND(
+        (curr.current_day_sales - prev.current_day_sales) * 100.0 /
+        NULLIF(prev.current_day_sales, 0),
+        2
+    ) AS growth_percentage
+FROM DailySales curr
+LEFT JOIN DailySales prev
+  ON prev.paid_at = curr.paid_at - INTERVAL '1 day'
+ORDER BY curr.paid_at;
+
+-- Вариант Б: предыдущая доступная запись с платежом (аналог LAG при пропусках дат)
+WITH DailySales AS (
+    SELECT paid_at, SUM(amount) AS current_day_sales
+    FROM payments
+    GROUP BY paid_at
+)
+SELECT
+    curr.paid_at,
+    curr.current_day_sales,
+    prev.current_day_sales AS prev_day_sales,
+    ROUND(
+        (curr.current_day_sales - prev.current_day_sales) * 100.0 /
+        NULLIF(prev.current_day_sales, 0),
+        2
+    ) AS growth_percentage
+FROM DailySales curr
+LEFT JOIN LATERAL (
+    SELECT d.current_day_sales
+    FROM DailySales d
+    WHERE d.paid_at < curr.paid_at
+    ORDER BY d.paid_at DESC
+    LIMIT 1
+) prev ON true
+ORDER BY curr.paid_at;
+```
+
 ---
 
 ### Задача 10: Непрерывные цепочки входа (Gaps and Islands Problem)
@@ -421,7 +587,7 @@ ORDER BY paid_at;
 #### 🎯 Условие:
 Таблица `user_activity (user_id, login_date DATE)`. Найти максимальную длину непрерывной серии дней (стрик), в которые пользователь заходил в приложение каждый день подряд.
 
-#### ✅ Эталонное решение (Паттерн «Острова и Пропуски»):
+#### ✅ Решение 1: Через оконную функцию `ROW_NUMBER()` (Эталонное)
 ```sql
 WITH UniqueLogins AS (
     -- Избавляемся от множественных логинов за один день
@@ -451,6 +617,53 @@ SELECT user_id, MAX(streak_days) AS max_streak
 FROM StreakLengths
 GROUP BY user_id;
 ```
+
+#### 💡 Решение 2: Без оконных функций (Поиск границ островов через `NOT EXISTS`)
+```sql
+WITH UniqueLogins AS (
+    SELECT DISTINCT user_id, login_date
+    FROM user_activity
+),
+IslandStarts AS (
+    -- Начало острова: дата, перед которой пользователь НЕ заходил вчера
+    SELECT user_id, login_date AS streak_start
+    FROM UniqueLogins u1
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM UniqueLogins u2
+        WHERE u2.user_id = u1.user_id
+          AND u2.login_date = u1.login_date - INTERVAL '1 day'
+    )
+),
+IslandEnds AS (
+    -- Конец острова: дата, после которой пользователь НЕ заходил завтра
+    SELECT user_id, login_date AS streak_end
+    FROM UniqueLogins u1
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM UniqueLogins u2
+        WHERE u2.user_id = u1.user_id
+          AND u2.login_date = u1.login_date + INTERVAL '1 day'
+    )
+),
+Streaks AS (
+    -- Для каждого старта берём ближайший конец острова (>= streak_start)
+    SELECT
+        s.user_id,
+        s.streak_start,
+        MIN(e.streak_end) AS streak_end,
+        (MIN(e.streak_end) - s.streak_start) + 1 AS streak_days
+    FROM IslandStarts s
+    JOIN IslandEnds e
+      ON e.user_id = s.user_id
+     AND e.streak_end >= s.streak_start
+    GROUP BY s.user_id, s.streak_start
+)
+SELECT user_id, MAX(streak_days) AS max_streak
+FROM Streaks
+GROUP BY user_id;
+```
+* **Как работает:** каждый непрерывный остров однозначно задаётся парой `(streak_start, ближайший streak_end >= streak_start)`. В PostgreSQL вычитание двух `DATE` возвращает `integer` (число дней), поэтому `+ 1` даёт точную длину стрика.
 
 > [!TIP]
 > 💡 **Что если поле времени — `TIMESTAMPTZ` / `TIMESTAMP`?**  
