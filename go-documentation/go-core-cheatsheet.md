@@ -12,7 +12,8 @@
 | `go version` | Показать версию Go |
 | `go mod init example.com/app` | Создать модуль (файл `go.mod`) |
 | `go mod tidy` | Добавить недостающие и убрать лишние зависимости |
-| `go get github.com/user/pkg@latest` | Добавить/обновить зависимость |
+| `go get github.com/user/pkg@latest` | Добавить/обновить зависимость в `go.mod` (не ставит бинарники) |
+| `go install example.com/cmd@latest` | Собрать CLI в `$(go env GOPATH)/bin` |
 | `go run .` / `go run main.go` | Скомпилировать во временную папку и запустить |
 | `go build -o app ./cmd/app` | Собрать бинарный файл |
 | `go fmt ./...` (`gofmt -w .`) | Отформатировать код |
@@ -228,9 +229,14 @@ default:                                      // без default select блок�
 }
 
 var mu sync.Mutex
+// sync.Map — НЕ дефолт: только write-once/read-many или disjoint keys;
+// иначе map[K]V + sync.RWMutex (типобезопасно; Map — any/any до generics)
 mu.Lock(); defer mu.Unlock()                  // защита общей памяти
 var n atomic.Int64; n.Add(1); n.Load()        // атомарные операции
 var once sync.Once; once.Do(initFn)           // выполнить один раз
+var f = sync.OnceFunc(fn)                     // Go 1.21+: 0 возвратов, side-effect once
+var g = sync.OnceValue(func() T { ... })      // Go 1.21+: 1 возврат, lazy value
+var h = sync.OnceValues(func() (T, error) { ... }) // Go 1.21+: 2 возврата
 
 ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 defer cancel()                                // ВСЕГДА вызывайте cancel
@@ -298,6 +304,12 @@ http.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) 
 
 os.ReadFile("f.txt");  os.WriteFile("f.txt", data, 0o644)
 bufio.NewScanner(os.Stdin);  io.Copy(dst, src);  io.ReadAll(r)
+// Read: буфер вызывающего, цикл по buf[:n], затем err
+// io.EOF = штатный конец; io.ErrUnexpectedEOF = оборвались раньше ожидаемого (настоящая ошибка)
+// MultiReader / LimitReader / MultiWriter; NopCloser(r); не defer Close в цикле
+// time.Tick — без Stop (утечка); берите NewTicker
+// свой ServeMux + http.Server{Timeouts}; не DefaultServeMux / http.Get
+// свой http.Client{Timeout}; NewRequestWithContext + Do
 time.Now();  time.Since(start);  t.Format("2006-01-02 15:04:05")   // референсное время Go!
 ```
 
@@ -314,6 +326,7 @@ time.Now();  time.Since(start);  t.Format("2006-01-02 15:04:05")   // рефер
 7. `err != nil` может быть `true` для «пустого» указателя, завёрнутого в интерфейс `error` (ловушка «typed nil»).
 8. `len(str)` — байты, а не символы; для текста с кириллицей/эмодзи используйте руны.
 9. Горутина, заблокированная на канале, «утекает» — всегда продумывайте, кто и когда закрывает канал/отменяет контекст.
+10. Каналы — координация и поток значений; мьютекс — поле **в RAM**; «канал медленный → мьютекс» только после `-bench`. Мьютексом не «защищают» HTTP/БД.
 10. Деньги — не `float64`: используйте целые копейки (`int64`) или decimal-тип.
 11. Не забывайте `defer cancel()` после `context.WithTimeout/WithCancel` и `defer resp.Body.Close()` после HTTP-запроса.
 12. `http.Server` и `http.Client` без таймаутов опасны в продакшене.
