@@ -42,6 +42,7 @@
 10. [Контейнеры: cgroups, namespaces и связь с Go](#10-контейнеры-cgroups-namespaces-и-связь-с-go)
 11. [Сигналы, зомби-процессы и graceful shutdown](#11-сигналы-зомби-процессы-и-graceful-shutdown)
 12. [Диск I/O: page cache, fsync и почему БД «тормозит»](#12-диск-io-page-cache-fsync-и-почему-бд-тормозит)
+13. [Сеть в Highload: TCP TIME_WAIT, DNS (ndots:5 в Kubernetes) и HTTP/1.1 vs HTTP/2 vs HTTP/3](#13-сеть-в-highload-tcp-time_wait-dns-ndots5-в-kubernetes-и-http11-vs-http2-vs-http3)
 
 ---
 
@@ -607,3 +608,43 @@ graph LR
 4. **Для Go:** не путать `os.WriteFile` (удобство) с политикой durability; для критичных данных — явный sync или СУБД с понятным WAL. Буферизация батчами — [View Counter кейс](go-system-design-guide.md#4-архитектурный-кейс-3-высоконагруженный-счетчик-просмотров-high-load-view-counter).
 
 Дополнительно epoll уже в [§2.3](#23-ключевые-системные-вызовы-fork-copy-on-write-и-epoll-io-multiplexing): netpoller Go строится на epoll/kqueue — тысячи горутин на сокетах без thread-per-conn.
+
+---
+
+## 13. Сеть в Highload: TCP TIME_WAIT, DNS (ndots:5 в Kubernetes) и HTTP/1.1 vs HTTP/2 vs HTTP/3
+
+### 13.1. TCP `TIME_WAIT` и исчерпание эфемерных портов (Ephemeral Ports)
+
+При активном закрытии TCP-соединения (сторона, первой отправившая `FIN`) сокет переходит в состояние **`TIME_WAIT`** на `2 * MSL` (в Linux обычно **60 секунд**). Это нужно, чтобы запоздалые пакеты старого соединения не попали в новое соединение на той же четвёрке `(src_ip, src_port, dst_ip, dst_port)`.
+
+**Классическая авария в Go-сервисах:**
+- Код создаёт новый `&http.Client{}` на каждый исходящий запрос, либо не вычитывает и не закрывает `resp.Body` (`io.Copy(io.Discard, resp.Body); resp.Body.Close()`), либо оставляет дефолтный `MaxIdleConnsPerHost: 2` при высокой конкурентности.
+- В результате TCP-соединения не переиспользуются (Keep-Alive не работает), а массово открываются и закрываются.
+- Диапазон эфемерных портов (`net.ipv4.ip_local_port_range`, обычно ~28 000 портов) забивается сокетами в `TIME_WAIT` → приложение начинает падать с `cannot assign requested address` (`EADDRNOTAVAIL`).
+
+**Диагностика и решение:**
+- Проверить распределение состояний: `ss -tan | awk '{print $1}' | sort | uniq -c`.
+- В Go: переиспользовать один `http.Client`, настраивать `MaxIdleConns`, `MaxIdleConnsPerHost`, `IdleConnTimeout`, всегда дренировать и закрывать `resp.Body`.
+
+### 13.2. DNS в Linux и ловушка `ndots:5` в Kubernetes
+
+- **Резолвинг в Go:** на Linux при `CGO_ENABLED=0` (или `GODEBUG=netdns=go`) используется чистый Go-резолвер, который читает `/etc/resolv.conf` напрямую (без системного кэша `nscd`/`systemd-resolved`, если он не поднят как локальный DNS-сервер).
+- **Ловушка `ndots:5` в Kubernetes:** по умолчанию в `/etc/resolv.conf` пода прописано `options ndots:5` и цепочка `search <ns>.svc.cluster.local svc.cluster.local cluster.local`. Если Go-сервис делает запрос к `api.stripe.com` (2 точки < 5), резолвер сначала последовательно ищет:
+  1. `api.stripe.com.<ns>.svc.cluster.local` (A + AAAA → NXDOMAIN)
+  2. `api.stripe.com.svc.cluster.local` (NXDOMAIN)
+  3. `api.stripe.com.cluster.local` (NXDOMAIN)
+  4. и только потом `api.stripe.com.`!
+- Под нагрузкой это создаёт **4–8x лишних запросов к CoreDNS**, рост latency и таймауты DNS.
+- **Решения:** использовать FQDN с завершающей точкой (`api.stripe.com.`), либо уменьшать `ndots: 2` в `dnsConfig` пода, либо включать NodeLocal DNSCache в кластере.
+
+### 13.3. Сравнение HTTP/1.1 vs HTTP/2 vs HTTP/3 (QUIC)
+
+| Критерий | HTTP/1.1 | HTTP/2 | HTTP/3 (QUIC) |
+| :--- | :--- | :--- | :--- |
+| **Транспорт** | TCP | TCP | UDP (QUIC встроен поверх UDP) |
+| **Формат** | Текстовый | Бинарный (фреймы), сжатие заголовков HPACK | Бинарный, сжатие QPACK |
+| **Мультиплексирование** | Нет (1 запрос в момент времени на соединение; pipelining не прижился) | Да: десятки потоков (streams) в одном TCP-соединении | Да: независимые потоки поверх QUIC |
+| **Head-of-Line (HOL) Blocking** | Есть на уровне HTTP и TCP | Устранён на уровне HTTP, но **остаётся на уровне TCP** (потеря 1 TCP-пакета тормозит все потоки в соединении) | **Полностью устранён** (потеря UDP-пакета тормозит только один поток) |
+| **Handshake & TLS** | TCP (1 RTT) + TLS 1.3 (1 RTT) | TCP + TLS 1.3 (ALPN `h2`) | Объединённый QUIC+TLS 1.3: **1 RTT** (и **0-RTT** при повторе) |
+| **Миграция сети** | Обрыв при смене IP (Wi-Fi → LTE) | Обрыв при смене IP | Connection ID переживает смену IP без обрыва |
+| **В Go** | `net/http` из коробки | `net/http` (при TLS) + `golang.org/x/net/http2` (`h2c` для gRPC/внутренней сети) | `quic-go/quic-go` (стандарт де-факто в экосистеме Go) |

@@ -2731,6 +2731,28 @@ resources:
 3. **Автомасштабирование подов (Horizontal Pod Autoscaler — HPA):**
    HPA отслеживает метрики метрик-сервера (CPU/Memory) или внешние метрики через Prometheus Adapter (RPS сервиса, лаг консьюмера Kafka) и автоматически изменяет поле `replicas` в Deployment от `minReplicas: 2` до `maxReplicas: 20`.
 
+#### Zero-Downtime Rollout: гонка `SIGTERM` и `kube-proxy` (`preStop`), PDB и StatefulSet
+
+Одна из самых частых причин ошибок `502 Bad Gateway` при выкладке Go-сервисов в Kubernetes — **асинхронность удаления пода**:
+1. При остановке пода Kubernetes **одновременно** отправляет контейнеру `SIGTERM` и начинает обновлять `Endpoints` / `EndpointSlice` на всех нодах (`kube-proxy` / Ingress).
+2. Если Go-сервер мгновенно прекращает принимать новые соединения в `server.Shutdown()`, то в течение 1–5 секунд, пока `kube-proxy` ещё шлёт трафик на IP умирающего пода, клиенты получают `connection refused` / `502`.
+3. **Решение:** добавить `lifecycle.preStop` с паузой (обычно 5–10 с), чтобы под успел исчезнуть из балансировщиков *до* получения `SIGTERM`, а `terminationGracePeriodSeconds` задать больше суммы `preStop + shutdownTimeout`:
+
+```yaml
+spec:
+  terminationGracePeriodSeconds: 35
+  containers:
+    - name: wallet-app
+      lifecycle:
+        preStop:
+          exec:
+            command: ["/bin/sh", "-c", "sleep 5"]
+```
+
+- **PodDisruptionBudget (PDB):** задаёт `minAvailable` или `maxUnavailable` (например, `minAvailable: 1`), не давая кластеру одновременно выселить все реплики сервиса при обновлении нод (node drain).
+- **Deployment vs StatefulSet:** stateless Go-сервисы (HTTP/gRPC API, воркеры) всегда деплоят через `Deployment`. `StatefulSet` нужен только для stateful-систем (PostgreSQL, Kafka, Redis Cluster), которым требуются стабильные сетевые имена (`pod-0`, `pod-1`), порядок запуска и персональные `PersistentVolumeClaim`.
+- **Балансировка gRPC в Kubernetes:** обычный `ClusterIP` Service (L4 TCP) балансирует соединения, а не отдельные HTTP/2-запросы. Из-за долгоживущих TCP-соединений gRPC весь трафик может прилипнуть к одному поду. Решение: **Headless Service** (`clusterIP: None`) + client-side load balancing (`round_robin` в gRPC) либо L7-прокси / Service Mesh (Envoy, Istio, Linkerd).
+
 ---
 
 ### 23.3. Docker: Multi-Stage Build для Go-приложений

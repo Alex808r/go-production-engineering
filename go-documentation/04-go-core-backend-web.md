@@ -1692,11 +1692,15 @@ func main() {
 > | Сценарий | Решение |
 > | :--- | :--- |
 > | Свой логин/пароль в вашей БД | JWT (Access + Refresh) |
-> | «Войти через Google/GitHub» | OAuth2 Authorization Code Flow |
+> | «Войти через Google/GitHub» | OAuth2 Authorization Code Flow + PKCE + OIDC |
 > | Межсервисная аутентификация (service-to-service) | OAuth2 Client Credentials с короткоживущими токенами или mTLS (не выдавайте бессрочные/долгоживущие JWT) |
 > | Мобильное приложение | JWT в памяти (не в localStorage!) + Refresh в secure storage |
 
----
+#### OIDC, ротация ключей (JWKS) и защита от IDOR / BOLA
+
+- **OAuth2 vs OIDC (OpenID Connect):** OAuth2 решает задачу *авторизации* (делегирование прав доступа через Access Token), а OIDC — надстройка поверх OAuth2 для *аутентификации*, добавляющая стандартизированный **ID Token** (JWT с `sub`, `email`, `iss`, `aud`, `exp`) и discovery-эндпоинт `/.well-known/openid-configuration`.
+- **Ротация ключей через JWKS (JSON Web Key Set):** в микросервисной архитектуре сервисы не хранят общий симметричный секрет (`HS256`). Auth-сервис подписывает JWT приватным ключом (`RS256`/`EdDSA`) и указывает в заголовке токена `kid` (Key ID). Ресурсные сервисы кэшируют публичные ключи по URL `/.well-known/jwks.json` и при появлении неизвестного `kid` безопасно обновляют кэш (с rate-limit от DoS). Это позволяет плавно ротировать ключи без простоя.
+- **IDOR / BOLA (Broken Object Level Authorization — №1 в OWASP API Security Top 10):** валидный JWT подтверждает лишь *кто* пользователь (`sub`), но не право доступа к конкретному ресурсу. В хендлере `GET /api/v1/wallets/{id}` обязательно проверять владение (`WHERE id = $1 AND owner_id = $2` или policy-проверка в слое сервиса), иначе любой авторизованный пользователь сможет читать/менять чужие объекты, подставив чужой UUID.
 
 ---
 

@@ -1,11 +1,13 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/Alex808r/wallet/internal/domain"
 	"github.com/Alex808r/wallet/internal/service"
@@ -13,14 +15,21 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// ReadinessCheck проверяет готовность внешней зависимости (например, PostgreSQL).
+type ReadinessCheck func(ctx context.Context) error
+
 // WalletHandler обрабатывает входящие HTTP-запросы REST API.
 type WalletHandler struct {
-	service service.WalletService
+	service         service.WalletService
+	readinessChecks []ReadinessCheck
 }
 
 // NewWalletHandler создает новый экземпляр HTTP-обработчика.
-func NewWalletHandler(svc service.WalletService) *WalletHandler {
-	return &WalletHandler{service: svc}
+func NewWalletHandler(svc service.WalletService, readinessChecks ...ReadinessCheck) *WalletHandler {
+	return &WalletHandler{
+		service:         svc,
+		readinessChecks: readinessChecks,
+	}
 }
 
 // HandleOperation обрабатывает POST /api/v1/wallet (пополнение или списание).
@@ -60,12 +69,17 @@ func (h *WalletHandler) HandleOperation(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// Читаем опциональный ключ идемпотентности из HTTP-заголовка
+	req.IdempotencyKey = strings.TrimSpace(r.Header.Get("Idempotency-Key"))
+
 	// Выполнение операции на уровне сервиса
 	resp, err := h.service.ProcessOperation(r.Context(), req)
 	if err != nil {
 		switch {
 		case errors.Is(err, domain.ErrWalletNotFound):
 			writeError(w, http.StatusNotFound, err.Error())
+		case errors.Is(err, domain.ErrIdempotencyKeyConflict):
+			writeError(w, http.StatusConflict, err.Error())
 		case errors.Is(err, domain.ErrInsufficientFunds),
 			errors.Is(err, domain.ErrInvalidOperation),
 			errors.Is(err, domain.ErrInvalidAmount),
@@ -162,9 +176,27 @@ func (h *WalletHandler) HandleCreateWallet(w http.ResponseWriter, r *http.Reques
 	writeJSON(w, http.StatusCreated, resp)
 }
 
-// HandleHealth возвращает статус доступности сервиса для Docker / Kubernetes healthcheck.
+// HandleHealth возвращает статус живучести процесса (liveness probe) для Docker / Kubernetes.
 func (h *WalletHandler) HandleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// HandleReady проверяет готовность зависимостей (readiness probe), например доступность PostgreSQL.
+func (h *WalletHandler) HandleReady(w http.ResponseWriter, r *http.Request) {
+	checkCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+
+	for _, check := range h.readinessChecks {
+		if err := check(checkCtx); err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{
+				"status": "not ready",
+				"error":  err.Error(),
+			})
+			return
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
 }
 
 // writeJSON сериализует ответ в JSON с установкой заголовка Content-Type.

@@ -229,11 +229,14 @@ func TestDebounce(t *testing.T) {
     synctest.Test(t, func(t *testing.T) {
         var executed bool
         go func() {
-            time.Sleep(10 * time.Second) // В тесте выполняется МГНОВЕННО!
+            time.Sleep(10 * time.Second) // В пузыре synctest время виртуальное
             executed = true
         }()
 
-        synctest.Wait() // Ждет надежной блокировки всех горутин в пузыре
+        // Виртуальные часы двигаются вперед, когда ВСЕ горутины пузыря (включая корневую)
+        // надежно заблокированы. Поэтому корневая горутина тоже «спит» 10s (мгновенно в реальном времени):
+        time.Sleep(10 * time.Second)
+        synctest.Wait() // Ждем завершения дочерней горутины (устанавливает happens-before)
         if !executed {
             t.Fatalf("expected executed = true")
         }
@@ -247,8 +250,7 @@ func TestDebounce(t *testing.T) {
 ```go
 var wg sync.WaitGroup
 for i := 0; i < 5; i++ {
-    i := i
-    // Автоматически делает wg.Add(1), запускает горутину и вызывает wg.Done() при выходе
+    // Начиная с Go 1.22 копировать `i := i` не нужно; wg.Go сам вызывает Add(1) и Done()
     wg.Go(func() {
         processTask(i)
     })

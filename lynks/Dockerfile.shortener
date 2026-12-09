@@ -3,7 +3,7 @@
 # Этап 1: Сборка приложения (Builder stage)
 # Используем легковесный официальный образ Golang на базе Alpine Linux
 # ------------------------------------------------------------------------------
-FROM golang:1.22-alpine AS builder
+FROM golang:1.25-alpine AS builder
 
 # Задаем рабочую директорию внутри сборочного контейнера
 WORKDIR /build
@@ -24,19 +24,18 @@ COPY . .
 
 # Компиляция статического исполняемого файла:
 # CGO_ENABLED=0            — отключение Си-зависимостей (libc) для 100% автономности бинарника
-# GOOS=linux GOARCH=amd64  — сборка под целевую архитектуру Linux AMD64
+# GOOS=linux               — целевая ОС Linux (архитектура берется автоматически из платформы сборки)
 # -ldflags="-s -w"         — удаление таблицы символов и отладочной информации DWARF
-# -extldflags '-static'    — статическая компоновка внешних библиотек
 # -o /app/shortener        — путь сохранения скомпилированного бинарника
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
-    -ldflags="-s -w -extldflags '-static'" \
+RUN CGO_ENABLED=0 GOOS=linux go build \
+    -ldflags="-s -w" \
     -o /app/shortener ./lynks/shortener/cmd/server
 
 # ------------------------------------------------------------------------------
 # Этап 2: Финальный минимальный runtime-образ (Production stage)
 # В продакшен идет только чистый Alpine без компилятора Go и исходников (~15 МБ)
 # ------------------------------------------------------------------------------
-FROM alpine:3.19
+FROM alpine:3.20
 
 # Устанавливаем ca-certificates (HTTPS), tzdata (часовые пояса) и wget (для healthcheck)
 RUN apk --no-cache add ca-certificates tzdata wget

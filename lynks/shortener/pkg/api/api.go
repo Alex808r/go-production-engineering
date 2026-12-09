@@ -98,10 +98,16 @@ func (a *API) observabilityMiddleware(next http.Handler) http.Handler {
 
 		duration := time.Since(start)
 
-		// Метрики Prometheus
+		// Метрики Prometheus (используем шаблон маршрута вместо сырого r.URL.Path, чтобы избежать high cardinality)
+		routeTemplate := "unmatched"
+		if route := mux.CurrentRoute(r); route != nil {
+			if tpl, err := route.GetPathTemplate(); err == nil && tpl != "" {
+				routeTemplate = tpl
+			}
+		}
 		statusStr := strconv.Itoa(wrapper.statusCode)
-		a.metrics.RequestsTotal.WithLabelValues(r.Method, r.URL.Path, statusStr).Inc()
-		a.metrics.RequestDuration.WithLabelValues(r.Method, r.URL.Path).Observe(duration.Seconds())
+		a.metrics.RequestsTotal.WithLabelValues(r.Method, routeTemplate, statusStr).Inc()
+		a.metrics.RequestDuration.WithLabelValues(r.Method, routeTemplate).Observe(duration.Seconds())
 
 		// Zerolog логирование
 		a.logger.Info().

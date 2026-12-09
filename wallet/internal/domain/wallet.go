@@ -37,9 +37,10 @@ type Wallet struct {
 // так и общепринятый стандарт ("walletId") через кастомный десериализатор UnmarshalJSON.
 // -----------------------------------------------------------------------------
 type WalletOperationRequest struct {
-	WalletID      uuid.UUID       `json:"walletId"`
-	OperationType OperationType   `json:"operationType"`
-	Amount        decimal.Decimal `json:"amount"`
+	OperationType  OperationType   `json:"operationType"`
+	IdempotencyKey string          `json:"-"`
+	Amount         decimal.Decimal `json:"amount"`
+	WalletID       uuid.UUID       `json:"walletId"`
 }
 
 // UnmarshalJSON реализует гибкую и безопасную валидацию JSON на входе:

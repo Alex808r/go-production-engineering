@@ -68,6 +68,9 @@
    - [9.1. Вопросы уровня Junior](#91-вопросы-уровня-junior)
    - [9.2. Вопросы уровня Middle](#92-вопросы-уровня-middle)
    - [9.3. Вопросы уровня Senior и TechLead](#93-вопросы-уровня-senior-и-techlead)
+10. [Внешний Connection Pooling (PgBouncer) и Полнотекстовый поиск (Elasticsearch / OpenSearch)](#10-внешний-connection-pooling-pgbouncer-и-полнотекстовый-поиск-elasticsearch--opensearch)
+    - [10.1. PgBouncer: режимы пулинга и ловушка prepared statements в pgx](#101-pgbouncer-режимы-пулинга-и-ловушка-prepared-statements-в-pgx)
+    - [10.2. Полнотекстовый поиск: PostgreSQL FTS vs Elasticsearch / OpenSearch](#102-полнотекстовый-поиск-postgresql-fts-vs-elasticsearch--opensearch)
 
 ---
 
@@ -2008,3 +2011,49 @@ func (b *ClickHouseBatcher) flush() {
 > **Ответ:**
 > - **Асинхронная репликация (`synchronous_commit = off/local`):** Максимальный RPS и минимальный Latency записи. Компромисс: риск потери последних транзакций (RPO > 0) при физической аварии мастера (Failover).
 > - **Синхронная репликация (`synchronous_commit = on/remote_apply`):** Гарантия нулевой потери данных (RPO = 0). Компромисс: задержка каждого коммита увеличивается на время сетевого RTT до реплики, а при недоступности реплики мастер полностью останавливает прием любых записей.
+
+---
+
+## 10. Внешний Connection Pooling (PgBouncer) и Полнотекстовый поиск (Elasticsearch / OpenSearch)
+
+### 10.1. PgBouncer: режимы пулинга и ловушка prepared statements в `pgx`
+
+В PostgreSQL каждое клиентское соединение — это отдельный OS-процесс (`backend`), потребляющий ~5–10 МБ RAM и создающий нагрузку на планировщик ОС и таблицу `PGPROC`. При 50 подах Go-сервиса с `MaxConns = 30` в `pgxpool` база получит 1 500 соединений и начнёт деградировать. Решение в продакшене — легковесный прокси-пулер **PgBouncer** (или Odyssey) перед PostgreSQL.
+
+| Режим PgBouncer | Когда серверное соединение возвращается в пул | Плюсы / Ограничения |
+| :--- | :--- | :--- |
+| **`session`** | Только после закрытия клиентского соединения | Работают все фичи Postgres (prepared statements, `SET`, temp tables, `LISTEN/NOTIFY`), но почти не экономит число соединений при живых пулах Go. |
+| **`transaction`** *(стандарт в highload)* | Сразу после `COMMIT` / `ROLLBACK` | Тысячи клиентских коннектов мультиплексируются в 50–100 серверных. **Ограничения:** нельзя полагаться на состояние сессии (`SET`, временные таблицы, `LISTEN/NOTIFY`, session advisory locks, обычные prepared statements). |
+| **`statement`** | После каждого отдельного SQL-запроса | Мультитранзакционные блоки (`BEGIN ... COMMIT`) запрещены. Используется крайне редко. |
+
+**Главная ловушка Go + PgBouncer (`transaction` pooling):**
+По умолчанию `pgx/v5` кэширует prepared statements (`QueryExecModeCacheStatement`) на уровне клиентского соединения. В режиме `transaction pooling` следующий запрос клиента может попасть на *другой* серверный бэкенд Postgres, где этого statement нет → ошибка **`ERROR: prepared statement "stmtcache_..." does not exist (SQLSTATE 26000)`** или **`already exists`**.
+
+**Решение в `pgx/v5`:**
+```go
+cfg, err := pgxpool.ParseConfig(dsn)
+if err != nil {
+    return err
+}
+// Вариант 1 (рекомендуемый для PgBouncer < 1.21): кэширует только метаданные типов (Describe),
+// не создавая именованные prepared statements на сервере; сохраняет бинарный протокол.
+cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeCacheDescribe
+
+// Вариант 2: простой текстовый протокол (меньше совместимости с бинарными типами, но работает везде):
+// cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+```
+*(Примечание: начиная с PgBouncer 1.21+ появилась экспериментальная/базовая поддержка `max_prepared_statements` в `transaction` mode, но на собеседованиях важно знать саму механику проблемы и настройку `DefaultQueryExecMode` в `pgx`.)*
+
+### 10.2. Полнотекстовый поиск: PostgreSQL FTS vs Elasticsearch / OpenSearch
+
+На собеседованиях часто спрашивают: «Нужен поиск по каталогу товаров/документов с опечатками и фасетами — PostgreSQL или Elasticsearch?»
+
+- **Когда хватает PostgreSQL (`tsvector` + `GIN` индекс + `pg_trgm`):**
+  - Объём данных до миллионов строк, поиск по 1–2 таблицам, нет сложных фасетных агрегаций, синонимов, кастомного скоринга (BM25) и нечёткого поиска по десяткам полей.
+  - Главный плюс: **сильная консистентность** (данные и индекс обновляются в одной ACID-транзакции, нет дублирования инфраструктуры).
+- **Когда нужен Elasticsearch / OpenSearch:**
+  - Десятки миллионов+ документов, сложная релевантность (**BM25**), морфология, опечатки (fuzzy / edit distance), автодополнение (edge n-gram), быстрые фасетные агрегации (фильтры «цена/бренд/рейтинг» с подсчётом количества).
+- **Архитектура под капотом (что спрашивают):**
+  - Данные разбиты на **Primary Shards** (горизонтальное масштабирование записи/хранения) и **Replica Shards** (отказоустойчивость и масштабирование чтения).
+  - Каждый шард — это экземпляр **Apache Lucene**, состоящий из неизменяемых **сегментов** (инвертированный индекс + doc values). Запись попадает в in-memory buffer + translog, а становится доступной для поиска после `refresh` (по умолчанию раз в 1 с → **Near Real-Time, NRT**).
+  - **Синхронизация с PostgreSQL:** Elasticsearch не является первичным хранилищем (source of truth). Изменения из Postgres доставляют асинхронно через **Transactional Outbox** или **CDC (Debezium → Kafka → Go-индексатор)** с идемпотентным `bulk`-обновлением по `doc_id` и версионированием (`external_gte`), чтобы старое событие не перезаписало новое.

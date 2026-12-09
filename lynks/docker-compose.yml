@@ -83,7 +83,7 @@ services:
   shortener:
     build:
       context: ..                          # Контекст сборки: корень репозитория
-      dockerfile: lynks/Dockerfile.shortener# Dockerfile основного веб-сервиса
+      dockerfile: lynks/Dockerfile.shortener # Dockerfile основного веб-сервиса
     container_name: lynks-shortener
     # Порядок запуска: ожидает готовности PostgreSQL (healthy) и старта сервиса кэширования
     depends_on:

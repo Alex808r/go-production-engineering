@@ -14,8 +14,9 @@ type WalletRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*domain.Wallet, error)
 
 	// UpdateBalance atomically adjusts the wallet balance (delta > 0 for DEPOSIT, delta < 0 for WITHDRAW).
-	// Returns updated wallet, domain.ErrWalletNotFound, or domain.ErrInsufficientFunds.
-	UpdateBalance(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType) (*domain.Wallet, error)
+	// If idempotencyKey is non-empty, repeated requests with the same key and parameters return the saved balance.
+	// Returns updated wallet, domain.ErrWalletNotFound, domain.ErrInsufficientFunds, or domain.ErrIdempotencyKeyConflict.
+	UpdateBalance(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType, idempotencyKey string) (*domain.Wallet, error)
 
 	// Create creates a new wallet with initial balance.
 	Create(ctx context.Context, id uuid.UUID, initialBalance decimal.Decimal) (*domain.Wallet, error)

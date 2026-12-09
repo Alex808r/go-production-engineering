@@ -1,12 +1,12 @@
 package http
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 )
 
-// LoggingMiddleware logs HTTP method, path, status, and duration.
+// LoggingMiddleware logs HTTP method, path, status, and duration using structured slog.
 func LoggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -17,7 +17,13 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 		duration := time.Since(start)
 		// Only log slow requests or non-200s to avoid high log volume at 1000 RPS
 		if rw.statusCode >= 400 || duration > 100*time.Millisecond {
-			log.Printf("[%s] %s %s - %d (%v)", r.RemoteAddr, r.Method, r.URL.Path, rw.statusCode, duration)
+			slog.WarnContext(r.Context(), "http request",
+				slog.String("remote_addr", r.RemoteAddr),
+				slog.String("method", r.Method),
+				slog.String("path", r.URL.Path),
+				slog.Int("status", rw.statusCode),
+				slog.Duration("duration", duration),
+			)
 		}
 	})
 }
@@ -27,7 +33,11 @@ func RecoveryMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if rec := recover(); rec != nil {
-				log.Printf("[PANIC RECOVERED] %v", rec)
+				slog.ErrorContext(r.Context(), "panic recovered",
+					slog.Any("panic", rec),
+					slog.String("method", r.Method),
+					slog.String("path", r.URL.Path),
+				)
 				http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
 			}
 		}()

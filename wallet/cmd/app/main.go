@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -24,18 +24,37 @@ import (
 )
 
 func main() {
-	log.Println("Starting Wallet Service...")
+	if err := run(); err != nil {
+		slog.Error("wallet service terminated with error", slog.Any("error", err))
+		os.Exit(1)
+	}
+}
 
+func run() error {
 	// --------------------------------------------------------------------------
 	// 1. Загрузка конфигурации:
-	// Считывает параметры из файла config.env (согласно ТЗ) и системных переменных окружения.
+	// Считывает параметры из config/config.env и системных переменных окружения.
 	// --------------------------------------------------------------------------
-	cfg, err := config.Load("config.env")
+	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("failed to load configuration: %v", err)
+		return err
 	}
-	log.Printf("Configuration loaded (Port: %s, DB: %s@%s:%s/%s)",
-		cfg.AppPort, cfg.DBUser, cfg.DBHost, cfg.DBPort, cfg.DBName)
+
+	// Инициализация структурированного логгера log/slog
+	var logHandler slog.Handler
+	if cfg.AppEnv == "development" {
+		logHandler = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})
+	} else {
+		logHandler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})
+	}
+	slog.SetDefault(slog.New(logHandler))
+
+	slog.Info("starting wallet service",
+		slog.String("env", cfg.AppEnv),
+		slog.String("port", cfg.AppPort),
+		slog.String("db_host", cfg.DBHost),
+		slog.String("db_name", cfg.DBName),
+	)
 
 	// --------------------------------------------------------------------------
 	// 2. Подключение к базе данных PostgreSQL:
@@ -46,44 +65,43 @@ func main() {
 
 	repo, err := postgres.NewWalletRepo(ctx, cfg)
 	if err != nil {
-		log.Fatalf("failed to connect to database: %v", err)
+		return err
 	}
 	defer repo.Close()
-	log.Println("Connected to PostgreSQL successfully.")
+	slog.Info("connected to PostgreSQL")
 
 	// --------------------------------------------------------------------------
 	// 3. Автоматические миграции базы данных:
-	// Проверяет наличие таблиц wallets и wallet_transactions, создает их при необходимости.
-	// Это обеспечивает полную автономность сервиса при первом старте.
+	// Проверяет наличие таблиц wallets, wallet_transactions и wallet_operation_keys.
 	// --------------------------------------------------------------------------
 	if err := repo.AutoMigrate(context.Background()); err != nil {
-		log.Fatalf("failed to run database migrations: %v", err)
+		return err
 	}
-	log.Println("Database schema checked and migrations applied.")
+	slog.Info("database schema checked and migrations applied")
 
 	// --------------------------------------------------------------------------
 	// 4. Сборка слоев приложения (Clean Architecture / Dependency Injection):
 	// - KeyLocker(4096): шардированный локер на 4096 полос для защиты от 1000 RPS.
 	// - WalletService: бизнес-логика изменения баланса и координации с локером.
-	// - WalletHandler: HTTP-обработчики (REST API).
+	// - WalletHandler: HTTP-обработчики (REST API + /healthz + /readyz).
 	// - Router: маршрутизация Go 1.22+ с middleware логирования и паник-рекавери.
 	// --------------------------------------------------------------------------
 	locker := internalsync.NewKeyLocker(4096)
 	svc := service.NewWalletService(repo, locker)
-	handler := httpdelivery.NewWalletHandler(svc)
+	handler := httpdelivery.NewWalletHandler(svc, repo.Ping)
 	router := httpdelivery.NewRouter(handler)
 
 	// --------------------------------------------------------------------------
 	// 5. Конфигурация HTTP-сервера:
-	// Задаем явные таймауты чтения/записи, чтобы защитить сервер от зависших Slowloris-атак
-	// и утечек ресурсов под нагрузкой.
+	// Задаем явные таймауты чтения/заголовков/записи для защиты от Slowloris-атак.
 	// --------------------------------------------------------------------------
 	server := &http.Server{
-		Addr:         ":" + cfg.AppPort,
-		Handler:      router,
-		ReadTimeout:  cfg.ServerReadTimeout,
-		WriteTimeout: cfg.ServerWriteTimeout,
-		IdleTimeout:  60 * time.Second,
+		Addr:              ":" + cfg.AppPort,
+		Handler:           router,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       cfg.ServerReadTimeout,
+		WriteTimeout:      cfg.ServerWriteTimeout,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	// --------------------------------------------------------------------------
@@ -92,7 +110,7 @@ func main() {
 	// --------------------------------------------------------------------------
 	serverErrors := make(chan error, 1)
 	go func() {
-		log.Printf("Wallet HTTP server listening on port %s", cfg.AppPort)
+		slog.Info("wallet HTTP server listening", slog.String("addr", server.Addr))
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErrors <- err
 		}
@@ -101,25 +119,26 @@ func main() {
 	// --------------------------------------------------------------------------
 	// 7. Элегантное завершение (Graceful Shutdown):
 	// Слушаем системные сигналы SIGINT (Ctrl+C) и SIGTERM (Docker stop / Kubernetes).
-	// Даем активным транзакциям завершиться без потери клиентских денег (ServerShutdownTimeout),
-	// после чего закрываем пул соединений с базой.
 	// --------------------------------------------------------------------------
 	shutdown := make(chan os.Signal, 1)
 	signal.Notify(shutdown, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(shutdown)
 
 	select {
 	case err := <-serverErrors:
-		log.Fatalf("server error: %v", err)
+		return err
 	case sig := <-shutdown:
-		log.Printf("Received signal %v. Initiating graceful shutdown...", sig)
+		slog.Info("received signal, initiating graceful shutdown", slog.String("signal", sig.String()))
 
 		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cfg.ServerShutdownTimeout)
 		defer shutdownCancel()
 
 		if err := server.Shutdown(shutdownCtx); err != nil {
-			log.Printf("Graceful shutdown failed: %v. Forcing close...", err)
+			slog.Error("graceful shutdown failed, forcing close", slog.Any("error", err))
 			_ = server.Close()
+			return err
 		}
-		log.Println("Server stopped cleanly. Goodbye!")
+		slog.Info("server stopped cleanly")
+		return nil
 	}
 }
