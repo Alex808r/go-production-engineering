@@ -5,17 +5,17 @@
 
 > [!IMPORTANT]
 > 💻 **Практика, примеры кода и домашние задания к этому тому:**
-> - 📂 **Код лекций:** [10-concurrency](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency) (Горутины, каналы, `sync.Mutex`, `sync.WaitGroup`, Worker Pool, `context`), [21-interview](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/21-interview) (Live-задачи на каналы: pipeline, fan-in, генераторы), [08-prof_debug](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/08-prof_debug) (Диагностика горутин и планировщика).
-> - 🎯 **Задачник:** [homework-tasks.md (Урок 10: Конкурентность)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/homework-tasks.md#урок-10-конкурентность-горутины-каналы-sync-worker-pool-context), [homework-tasks.md (ДЗ 10: Пинг-Понг)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/homework-tasks.md#домашнее-задание-10-конкурентное-программирование-игра-в-пинг-понг).
-> - 🛠️ **Решение домашнего задания:** [homework-10](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency/homework-10) — Синхронизация двух горутин по каналам (игра «Пинг-понг») и параллельная обработка.
-> - 💡 **Live-Coding:** [go-livecoding-guide.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/go-livecoding-guide.md) — 52 практические задачи с собеседований (Worker Pool, Semaphore, Rate Limiter).
-> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 2: Урок 10)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/course-codebase-guide.md#урок-10-конкурентность-горутины-и-каналы).
+> - 📂 **Код лекций:** [10-concurrency](../lessons/10-concurrency) (Горутины, каналы, `sync.Mutex`, `sync.WaitGroup`, Worker Pool, `context`), [21-interview](../lessons/21-interview) (Live-задачи на каналы: pipeline, fan-in, генераторы), [08-prof_debug](../lessons/08-prof_debug) (Диагностика горутин и планировщика).
+> - 🎯 **Задачник:** [homework-tasks.md (Урок 10: Конкурентность)](homework-tasks.md#урок-10-конкурентность-горутины-каналы-sync-worker-pool-context), [homework-tasks.md (ДЗ 10: Пинг-Понг)](homework-tasks.md#домашнее-задание-10-конкурентное-программирование-игра-в-пинг-понг).
+> - 🛠️ **Решение домашнего задания:** [homework-10](../lessons/10-concurrency/homework-10) — Синхронизация двух горутин по каналам (игра «Пинг-понг») и параллельная обработка.
+> - 💡 **Live-Coding:** [go-livecoding-guide.md](go-livecoding-guide.md) — 52 практические задачи с собеседований (Worker Pool, Semaphore, Rate Limiter).
+> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 2: Урок 10)](course-codebase-guide.md#урок-10-конкурентность-горутины-и-каналы).
 
 ---
 
 ## 11. Конкурентность: Горутины и Каналы (Concurrency)
 
-> 🔗 **Практика и примеры кода:** [10-concurrency](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency), [21-interview](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/21-interview) | 🛠️ **Домашнее задание:** [homework-10](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency/homework-10) | 🎯 **Задачи:** [homework-tasks.md (Урок 10)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/homework-tasks.md#урок-10-конкурентность-горутины-каналы-sync-worker-pool-context), [homework-tasks.md (ДЗ 10)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/homework-tasks.md#домашнее-задание-10-конкурентное-программирование-игра-в-пинг-понг) | 💻 **Live-Coding:** [go-livecoding-guide.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/go-livecoding-guide.md)
+> 🔗 **Практика и примеры кода:** [10-concurrency](../lessons/10-concurrency), [21-interview](../lessons/21-interview) | 🛠️ **Домашнее задание:** [homework-10](../lessons/10-concurrency/homework-10) | 🎯 **Задачи:** [homework-tasks.md (Урок 10)](homework-tasks.md#урок-10-конкурентность-горутины-каналы-sync-worker-pool-context), [homework-tasks.md (ДЗ 10)](homework-tasks.md#домашнее-задание-10-конкурентное-программирование-игра-в-пинг-понг) | 💻 **Live-Coding:** [go-livecoding-guide.md](go-livecoding-guide.md)
 
 > _«Do not communicate by sharing memory; instead, share memory by communicating.»_ — Роб Пайк  
 > _«Concurrency is not parallelism.»_ (Конкурентность — это не параллелизм) — Роб Пайк
@@ -1107,7 +1107,7 @@ func processAllSafe(files []string) error {
 
 ## 14. Устройство Go Runtime: GMP, Память и GC
 
-> 🔗 **Практика и диагностика:** [08-prof_debug](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/08-prof_debug) (Анализ trace и блокировок горутин) | 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 08)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/course-codebase-guide.md#урок-08-профилирование-бенчмарки-и-трейсинг)
+> 🔗 **Практика и диагностика:** [08-prof_debug](../lessons/08-prof_debug) (Анализ trace и блокировок горутин) | 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 08)](course-codebase-guide.md#урок-08-профилирование-бенчмарки-и-трейсинг)
 
 ### 14.1. Модель планировщика GMP (Goroutine, Machine, Processor)
 
@@ -1638,7 +1638,7 @@ func PassSessionToC(s SessionData) {
 
 ## 15. Продвинутая Синхронизация и Паттерны Конкурентности
 
-> 🔗 **Практика и примеры кода:** [10-concurrency/5-shared_mem](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency/5-shared_mem), [10-concurrency/10-pattern-pipeline](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency/10-pattern-pipeline) | 🛠️ **ДЗ:** [homework-10](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/10-concurrency/homework-10) | 🎯 **Live-Coding:** [go-livecoding-guide.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/go-livecoding-guide.md)
+> 🔗 **Практика и примеры кода:** [10-concurrency/5-shared_mem](../lessons/10-concurrency/5-shared_mem), [10-concurrency/10-pattern-pipeline](../lessons/10-concurrency/10-pattern-pipeline) | 🛠️ **ДЗ:** [homework-10](../lessons/10-concurrency/homework-10) | 🎯 **Live-Coding:** [go-livecoding-guide.md](go-livecoding-guide.md)
 
 ### 15.1. `sync.Mutex`, `sync.RWMutex`, `sync.Once` и `sync.Pool`
 

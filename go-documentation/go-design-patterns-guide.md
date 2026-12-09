@@ -535,7 +535,7 @@ func (r *ProductRepo) GetProduct(ctx context.Context, id string) (*Product, erro
 #### ❓ Проблема:
 В высоконагруженном кошельке или инвентаре (1000+ RPS на один ID) наивная блокировка строки в базе (`SELECT FOR UPDATE`) забивает пул соединений и вызывает таймауты. Глобальный мьютекс `sync.Mutex` в Go превращает сервис в однопоточный.
 
-#### 💡 Решение на Go (Реализовано в проекте [`wallet`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet)):
+#### 💡 Решение на Go (Реализовано в проекте [`wallet`](../wallet)):
 ```go
 package sync
 
@@ -595,7 +595,7 @@ func (kl *KeyLocker) Unlock(id uuid.UUID) {
                   [ Entities: Доменные сущности ]
 ```
 
-* **Практическая реализация в репозитории:** Домашнее задание [homework-17](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/17-system-design/homework-17/README.md) и микросервис [`wallet`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet).
+* **Практическая реализация в репозитории:** Домашнее задание [homework-17](../lessons/17-system-design/homework-17/README.md) и микросервис [`wallet`](../wallet).
 * **Практическая польза:** Доменное ядро не зависит от сторонних библиотек. Бизнес-логику можно протестировать на 100% за несколько миллисекунд с помощью in-memory моков без запуска Docker или базы данных.
 
 ---
@@ -634,7 +634,7 @@ COMMIT;
 #### ❓ Проблема:
 Прямой поток всех чтений в PostgreSQL перегружает базу. Паттерн *Write-Through* (запись в кэш сразу при создании) забивает оперативную память Redis «мертвыми» ключами, которые никто никогда не запросит.
 
-#### 💡 Решение на Go (Реализовано в проекте [`lynks`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lynks)):
+#### 💡 Решение на Go (Реализовано в проекте [`lynks`](../lynks)):
 ```go
 func (s *Service) Get(ctx context.Context, key string) (string, error) {
     // 1. Сначала читаем быстрый in-memory кэш Redis
@@ -698,8 +698,8 @@ stateDiagram-v2
 
 ## 🔗 Связанные материалы в репозитории
 
-- [Том 2: ООП, Методы и Интерфейсы](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/02-go-core-oop-methods.md)
-- [Том 3: Многопоточность и конкурентность](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/03-go-core-concurrency.md)
-- [Том 5: Тестирование и Clean Architecture](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/05-go-core-testing-arch.md)
-- [Руководство по System Design](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/go-system-design-guide.md)
-- [Архитектура Highload Wallet (Striped Locking)](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet/ARCHITECTURE.md)
+- [Том 2: ООП, Методы и Интерфейсы](02-go-core-oop-methods.md)
+- [Том 3: Многопоточность и конкурентность](03-go-core-concurrency.md)
+- [Том 5: Тестирование и Clean Architecture](05-go-core-testing-arch.md)
+- [Руководство по System Design](go-system-design-guide.md)
+- [Архитектура Highload Wallet (Striped Locking)](../wallet/ARCHITECTURE.md)
