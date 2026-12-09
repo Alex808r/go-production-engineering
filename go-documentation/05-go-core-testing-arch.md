@@ -16,7 +16,7 @@
 >   - [homework-19](../lessons/19-queue/homework-19) — Асинхронная очередь событий (Kafka / Event Sourcing).
 >   - [homework-20](../lessons/20-NoSQL/homework-20) — Полнофункциональный сервис «Lynks» (Redis + PostgreSQL).
 > - 🏛️ **Архитектурный гайд:** [go-system-design-guide.md](go-system-design-guide.md).
-> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 3 & 4)](course-codebase-guide.md#этап-3-middle-go-developer--production-инженерия-базы-данных-и-микросервисы).
+> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 3 & 4)](course-codebase-guide.md#-этап-3-сети-web-разработка-api-и-базы-данных-уроки-1116).
 
 ---
 
@@ -3144,6 +3144,7 @@ docker-tools: ## Запустить GUI Adminer для инспекции Postgr
 
 clean: ## Очистить скомпилированные артефакты и отчеты
 	rm -rf $(BIN_DIR) coverage.out coverage.html
+```
 
 ---
 

@@ -14,7 +14,7 @@
 >   - [homework-15](../lessons/15-sql/homework-15) — Схема базы данных PostgreSQL для онлайн-кинотеатра.
 >   - [homework-16](../lessons/16-db-apps/homework-16) — Пакет репозитория PostgreSQL с пулом `pgxpool`.
 > - 🗄️ **Справочники:** [go-database-interview-guide.md](go-database-interview-guide.md) (Полный гайд по БД), [sql-livecoding-guide.md](sql-livecoding-guide.md) (28 SQL-задач).
-> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 3: Middle+ Developer)](course-codebase-guide.md#этап-3-middle-go-developer--production-инженерия-базы-данных-и-микросервисы).
+> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 3: Middle+ Developer)](course-codebase-guide.md#-этап-3-сети-web-разработка-api-и-базы-данных-уроки-1116).
 
 ---
 

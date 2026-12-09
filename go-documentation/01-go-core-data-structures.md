@@ -11,7 +11,7 @@
 > - 📂 **Код лекций:** [02-syntax](../lessons/02-syntax) (Срезы, мапы, указатели, структуры, ошибки).
 > - 🎯 **Задачник:** [homework-tasks.md (Уроки 4–8)](homework-tasks.md#урок-4-условия-if-с-областью-видимости-и-switch) (Бизнес-логика Goflex: срезы, мапы, структуры, указатели).
 > - 🛠️ **Решение домашнего задания:** [homework-02](../lessons/02-syntax/homework-02) (Краулер и поиск документов GoSearch с обходом слайсов), [homework-03](../lessons/03-algorithms/homework-03) (Инвертированный индекс на Map).
-> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 1: Junior Go Developer)](course-codebase-guide.md#этап-1-junior-go-developer--фундамент-языка-и-структуры-данных).
+> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 1: Junior Go Developer)](course-codebase-guide.md#-этап-1-фундамент-go-синтаксис-память-и-структуры-данных-уроки-0005).
 
 ---
 

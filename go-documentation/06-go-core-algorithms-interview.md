@@ -18,7 +18,7 @@
 >   - 🗄️ [sql-livecoding-guide.md (Live SQL: 33 задачи)](sql-livecoding-guide.md)
 >   - 🗄️ [go-database-interview-guide.md (Собеседование по БД)](go-database-interview-guide.md)
 >   - 🐧 [go-os-and-linux-interview-guide.md (Гайд по ОС, Ядру Linux и Сетям)](go-os-and-linux-interview-guide.md)
-> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Экспресс-подготовка к собеседованию)](course-codebase-guide.md#-экспресс-маршрут-подготовки-к-собеседованию-за-1-день-до-интервью).
+> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Экспресс-подготовка к собеседованию)](course-codebase-guide.md#урок-21-подготовка-к-собеседованиям-и-лайвкодинг).
 
 ---
 
@@ -3015,7 +3015,7 @@ linters-settings:
 
 ## 36. Экспресс-подготовка к собеседованию и Поведенческая секция (STAR)
 
-> 🔗 **Практика и вопросы:** [21-interview](../lessons/21-interview) | 💻 **Live-coding:** [go-livecoding-guide.md](go-livecoding-guide.md) | 🗄️ **SQL-задачи:** [sql-livecoding-guide.md](sql-livecoding-guide.md) | 🗺️ **Экспресс-маршрут:** [course-codebase-guide.md](course-codebase-guide.md#-экспресс-маршрут-подготовки-к-собеседованию-за-1-день-до-интервью)
+> 🔗 **Практика и вопросы:** [21-interview](../lessons/21-interview) | 💻 **Live-coding:** [go-livecoding-guide.md](go-livecoding-guide.md) | 🗄️ **SQL-задачи:** [sql-livecoding-guide.md](sql-livecoding-guide.md) | 🗺️ **Экспресс-маршрут:** [course-codebase-guide.md](course-codebase-guide.md#урок-21-подготовка-к-собеседованиям-и-лайвкодинг)
 
 > [!NOTE]
 > 📚 **Первоисточники и база вопросов:**  

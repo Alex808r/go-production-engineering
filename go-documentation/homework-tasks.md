@@ -298,7 +298,7 @@ func main() {
 
 ## Урок 6: Слайсы (Slices) и управление каталогом
 
-> 📖 **Теория:** [Том 1: Раздел 5 (Массивы и слайсы, append, cap)](01-go-core-basics.md#5-массивы-и-слайсы-arrays--slices)  
+> 📖 **Теория:** [Том 1: Раздел 5 (Массивы и слайсы, append, cap)](01-go-core-data-structures.md#5-массивы-и-слайсы-arrays--slices)  
 > 💻 **Код лекции:** [02-syntax/3-array_slice_map](../lessons/02-syntax/3-array_slice_map)  
 > 🛠️ **Домашнее задание:** [homework-02 (GoSearch crawler)](../lessons/02-syntax/homework-02)  
 > 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 02)](course-codebase-guide.md#урок-02-фундаментальный-синтаксис-и-модель-памяти)
@@ -351,7 +351,7 @@ func main() {
 
 ## Урок 7: Словари (Maps) и быстрый поиск тайтлов
 
-> 📖 **Теория:** [Том 1: Раздел 6 (Карты maps, устройство и доступ)](01-go-core-basics.md#6-карты-maps)  
+> 📖 **Теория:** [Том 1: Раздел 6 (Карты maps, устройство и доступ)](01-go-core-data-structures.md#6-карты-maps)  
 > 💻 **Код лекции:** [02-syntax/3-array_slice_map](../lessons/02-syntax/3-array_slice_map)  
 > 🛠️ **Домашнее задание:** [homework-03 (Инвертированный индекс)](../lessons/03-algorithms/homework-03)  
 > 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 03)](course-codebase-guide.md#урок-03-алгоритмы-и-вычислительная-сложность)
@@ -410,7 +410,7 @@ func main() {
 
 ## Урок 8: Структуры, указатели и методы (Бизнес-модель Goflex)
 
-> 📖 **Теория:** [Том 1: Разделы 7, 8 (Указатели и структуры)](01-go-core-basics.md#7-указатели-в-деталях-pointers), [Том 2: Раздел 9 (Методы)](02-go-core-oop-methods.md#9-методы-и-интерфейсы-methods--interfaces)  
+> 📖 **Теория:** [Том 1: Разделы 7, 8 (Указатели и структуры)](01-go-core-data-structures.md#7-указатели-в-деталях-pointers), [Том 2: Раздел 9 (Методы)](02-go-core-oop-methods.md#9-методы-и-интерфейсы-methods--interfaces)  
 > 💻 **Код лекции:** [02-syntax/2-structures](../lessons/02-syntax/4-struct), [02-syntax/4-pointers](../lessons/02-syntax/4-pointers), [06-oop](../lessons/06-oop)  
 > 🛠️ **Домашнее задание:** [homework-06 (ООП движок)](../lessons/06-oop/homework-06)  
 > 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 06)](course-codebase-guide.md#урок-06-ооп-в-go-методы-композиция-и-dip)
@@ -520,7 +520,7 @@ func main() {
 > 📖 **Теория:** [Том 2: Раздел 9 (Интерфейсы, полиморфизм, duck typing)](02-go-core-oop-methods.md#9-методы-и-интерфейсы-methods--interfaces)  
 > 💻 **Код лекции:** [06-oop](../lessons/06-oop), [09-interfaces](../lessons/09-interfaces)  
 > 🛠️ **Домашние задания:** [homework-06](../lessons/06-oop/homework-06), [homework-09](../lessons/09-interfaces/homework-09)  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 09)](course-codebase-guide.md#урок-09-интерфейсы-и-полиморфизм)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 09)](course-codebase-guide.md#урок-09-интерфейсы-полиморфизм-и-дженерики)
 
 ### 🎯 Условие:
 
@@ -601,7 +601,7 @@ func main() {
 > 💻 **Код лекции:** [10-concurrency](../lessons/10-concurrency), [21-interview](../lessons/21-interview)  
 > 🛠️ **Домашнее задание:** [homework-10 (Ping-Pong)](../lessons/10-concurrency/homework-10)  
 > 💡 **Live-Coding:** [go-livecoding-guide.md](go-livecoding-guide.md)  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 10)](course-codebase-guide.md#урок-10-конкурентность-горутины-и-каналы)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 10)](course-codebase-guide.md#урок-10-модель-конкурентности-go-горутины-и-каналы)
 
 ### 🎯 Комплексное задание со всеми 5 подзадачами из видео:
 
@@ -752,7 +752,7 @@ func main() {
 > 📖 **Теория:** [Том 4: Раздел 12 (HTTP сервер, маршрутизация, middleware)](04-go-core-backend-web.md#12-backend-web-разработка-и-http-nethttp)  
 > 💻 **Код лекции:** [12-web-apps](../lessons/12-web-apps), [13-api](../lessons/13-api)  
 > 🛠️ **Домашние задания:** [homework-12 (Web-сервер)](../lessons/12-web-apps/homework-12), [homework-13 (REST API)](../lessons/13-api/homework-13)  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Уроки 12–13)](course-codebase-guide.md#урок-12-веб-приложения-и-http-сервер)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Уроки 12–13)](course-codebase-guide.md#урок-12-веб-приложения-роутинг-и-html-шаблоны)
 
 ### 🎯 Условие:
 
@@ -876,7 +876,7 @@ func main() {
 > 🗄️ **Гайд по БД:** [go-database-interview-guide.md](go-database-interview-guide.md)  
 > 💻 **Код лекции:** [15-sql](../lessons/15-sql), [16-db-apps](../lessons/16-db-apps)  
 > 🛠️ **Домашние задания:** [homework-15](../lessons/15-sql/homework-15), [homework-16](../lessons/16-db-apps/homework-16)  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Уроки 15–16)](course-codebase-guide.md#урок-15-реляционные-базы-данных-и-sql)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Уроки 15–16)](course-codebase-guide.md#урок-15-реляционные-базы-данных-и-язык-sql)
 
 ### 🎯 Условие:
 
@@ -1127,7 +1127,7 @@ func main() {
 
 ## Занятие 2: Поисковый робот GoSearch (Пакет crawler и консольный поиск)
 
-> 📖 **Теория:** [Том 1: Раздел 5 (Массивы и слайсы)](01-go-core-basics.md#5-массивы-и-слайсы-arrays--slices)  
+> 📖 **Теория:** [Том 1: Раздел 5 (Массивы и слайсы)](01-go-core-data-structures.md#5-массивы-и-слайсы-arrays--slices)  
 > 💻 **Код лекции:** [02-syntax](../lessons/02-syntax)  
 > 📁 **Каталог решения:** [homework-02](../lessons/02-syntax/homework-02)  
 > 💻 **Исполняемый пакет:** [homework-02/cmd/gosearch/main.go](../lessons/02-syntax/homework-02/cmd/gosearch/main.go)  
@@ -1150,7 +1150,7 @@ func main() {
 
 ## Занятие 3: Быстрый поисковый индекс (Инвертированный индекс и бинарный поиск)
 
-> 📖 **Теория:** [Том 1: Раздел 6 (Карты maps)](01-go-core-basics.md#6-карты-maps), [Том 6: Разделы 26–27 (Сложность O, поиск)](06-go-core-algorithms-interview.md#26-базовые-алгоритмы-и-o-нотация-в-go)  
+> 📖 **Теория:** [Том 1: Раздел 6 (Карты maps)](01-go-core-data-structures.md#6-карты-maps), [Том 6: Разделы 26–27 (Сложность O, поиск)](06-go-core-algorithms-interview.md#26-базовые-алгоритмы-и-o-нотация-в-go)  
 > 💻 **Код лекции:** [03-algorithms](../lessons/03-algorithms)  
 > 📁 **Каталог решения:** [homework-03](../lessons/03-algorithms/homework-03)  
 > 💻 **Исполняемый пакет:** [homework-03/cmd/gosearch/main.go](../lessons/03-algorithms/homework-03/cmd/gosearch/main.go)  
@@ -2075,7 +2075,7 @@ ok  	go-core-4/homework-07/pkg/storage	0.202s
 > 💻 **Код лекции:** [09-interfaces](../lessons/09-interfaces)  
 > 📁 **Каталог решения:** [homework-09](../lessons/09-interfaces/homework-09)  
 > 🧪 **Тесты:** `go test -v ./lessons/09-interfaces/homework-09/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 09)](course-codebase-guide.md#урок-09-интерфейсы-и-полиморфизм)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 09)](course-codebase-guide.md#урок-09-интерфейсы-полиморфизм-и-дженерики)
 
 Решение полностью реализовано и протестировано в директории [`lessons/09-interfaces/homework-09`](../lessons/09-interfaces/homework-09).
 
@@ -2101,7 +2101,7 @@ ok  	go-core-4/homework-07/pkg/storage	0.202s
 > 💻 **Код лекции:** [10-concurrency](../lessons/10-concurrency)  
 > 📁 **Каталог решения:** [homework-10](../lessons/10-concurrency/homework-10)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/10-concurrency/homework-10/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 10)](course-codebase-guide.md#урок-10-конкурентность-горутины-и-каналы)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 10)](course-codebase-guide.md#урок-10-модель-конкурентности-go-горутины-и-каналы)
 
 Решение полностью реализовано и протестировано в директории [`lessons/10-concurrency/homework-10`](../lessons/10-concurrency/homework-10).
 
@@ -2122,11 +2122,11 @@ ok  	go-core-4/homework-07/pkg/storage	0.202s
 
 ## Домашнее задание 11: Сетевое программирование (Сетевая служба GoSearch)
 
-> 📖 **Теория:** [Том 4: Раздел 28 (Сетевое программирование, TCP, UDP, сокеты)](04-go-core-backend-web.md#28-сетевое-программирование-network-programming)  
+> 📖 **Теория:** [Том 4: Раздел 28 (Сетевое программирование, TCP, UDP, сокеты)](04-go-core-backend-web.md#28-сетевое-программирование-tcp-и-udp-сокеты-пакет-net)  
 > 💻 **Код лекции:** [11-network](../lessons/11-network)  
 > 📁 **Каталог решения:** [homework-11](../lessons/11-network/homework-11)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/11-network/homework-11/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 11)](course-codebase-guide.md#урок-11-сетевое-программирование-tcpudp)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 11)](course-codebase-guide.md#урок-11-сетевые-протоколы-tcp-и-дедлайны)
 
 Решение полностью реализовано и протестировано в директории [`lessons/11-network/homework-11`](../lessons/11-network/homework-11).
 
@@ -2155,11 +2155,11 @@ ok  	go-core-4/homework-07/pkg/storage	0.202s
 
 ## Домашнее задание 12: Веб-приложения на Go (Веб-служба GoSearch)
 
-> 📖 **Теория:** [Том 4: Раздел 12 (Backend Web-разработка, HTTP, routing, templates)](04-go-core-backend-web.md#12-backend-web-разработка)  
+> 📖 **Теория:** [Том 4: Раздел 12 (Backend Web-разработка, HTTP, routing, templates)](04-go-core-backend-web.md#12-backend-web-разработка-и-http-nethttp)  
 > 💻 **Код лекции:** [12-web-apps](../lessons/12-web-apps)  
 > 📁 **Каталог решения:** [homework-12](../lessons/12-web-apps/homework-12)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/12-web-apps/homework-12/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 12)](course-codebase-guide.md#урок-12-веб-приложения-и-шаблонизация)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 12)](course-codebase-guide.md#урок-12-веб-приложения-роутинг-и-html-шаблоны)
 
 Решение полностью реализовано и протестировано в отдельной директории [`lessons/12-web-apps/homework-12`](../lessons/12-web-apps/homework-12) без изменения или затирания предыдущих домашних работ.
 
@@ -2199,11 +2199,11 @@ ok  	go-core-4/homework-07/pkg/storage	0.202s
 
 ## Домашнее задание 13: Разработка REST API (Поисковик GoSearch API и Модель памяти)
 
-> 📖 **Теория:** [Том 4: Раздел 12 (Backend Web-разработка, REST API)](04-go-core-backend-web.md#12-backend-web-разработка) | [Том 1: Раздел 1 (Модель памяти Go)](01-go-core-basics.md#1-внутреннее-устройство-go-и-система-типов)  
+> 📖 **Теория:** [Том 4: Раздел 12 (Backend Web-разработка, REST API)](04-go-core-backend-web.md#12-backend-web-разработка-и-http-nethttp) | [Том 1: Раздел 1 (Модель памяти Go)](01-go-core-basics.md#0-основы-языка-go-старт-с-нуля)  
 > 💻 **Код лекции:** [13-api](../lessons/13-api)  
 > 📁 **Каталог решения:** [homework-13](../lessons/13-api/homework-13)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/13-api/homework-13/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 13)](course-codebase-guide.md#урок-13-rest-api-и-промежуточное-по-middleware)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 13)](course-codebase-guide.md#урок-13-проектирование-rest-api-и-middleware)
 
 Решение полностью реализовано и протестировано в отдельной изолированной директории [`lessons/13-api/homework-13`](../lessons/13-api/homework-13) без изменения или затирания предыдущих решений.
 
@@ -2349,11 +2349,11 @@ ok  	go-core-4/homework-13/pkg/storage	2.460s	coverage: 99.0% of statements
 
 ## Домашнее задание 14: Удалённый вызов процедур (RPC-служба сообщений)
 
-> 📖 **Теория:** [Том 5: Раздел 20 (Удаленный вызов процедур RPC / gRPC)](05-go-core-testing-arch.md#20-удаленный-вызов-процедур-rpc--grpc)  
+> 📖 **Теория:** [Том 5: Раздел 20 (Удаленный вызов процедур RPC / gRPC)](05-go-core-testing-arch.md#20-удаленный-вызов-процедур-rpc-netrpc-и-grpc)  
 > 💻 **Код лекции:** [14-RPC](../lessons/14-RPC)  
 > 📁 **Каталог решения:** [homework-14](../lessons/14-RPC/homework-14)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/14-RPC/homework-14/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 14)](course-codebase-guide.md#урок-14-удаленный-вызов-процедур-rpc)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 14)](course-codebase-guide.md#урок-14-удаленный-вызов-процедур-netrpc-и-grpc)
 
 Решение полностью реализовано и протестировано в отдельной изолированной директории [`lessons/14-RPC/homework-14`](../lessons/14-RPC/homework-14) без изменения или затирания предыдущих решений.
 
@@ -2408,12 +2408,12 @@ ok  	go-core-4/homework-14/pkg/rpcservice	1.495s	coverage: 100.0% of statements
 
 ## Домашнее задание 15: Реляционные базы данных (Схема БД онлайн-кинотеатра)
 
-> 📖 **Теория:** [Том 4: Раздел 13 (Работа с базами данных: SQL, PostgreSQL, pgx)](04-go-core-backend-web.md#13-работа-с-базами-данных-sql-и-реляционные-субд)  
+> 📖 **Теория:** [Том 4: Раздел 13 (Работа с базами данных: SQL, PostgreSQL, pgx)](04-go-core-backend-web.md#13-работа-с-базами-данных-postgresql--pgxpool)  
 > 📚 **Руководства:** [go-database-interview-guide.md](go-database-interview-guide.md) | [sql-livecoding-guide.md](sql-livecoding-guide.md)  
 > 💻 **Код лекции:** [15-sql](../lessons/15-sql)  
 > 📁 **Каталог решения:** [homework-15](../lessons/15-sql/homework-15)  
 > 🧪 **Тесты:** `go test -v ./lessons/15-sql/homework-15/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 15)](course-codebase-guide.md#урок-15-проектирование-реляционных-бд-и-sql)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 15)](course-codebase-guide.md#урок-15-реляционные-базы-данных-и-язык-sql)
 
 Решение полностью реализовано в отдельной изолированной директории [`lessons/15-sql/homework-15`](../lessons/15-sql/homework-15) без изменения или затирания предыдущих решений.
 
@@ -2451,12 +2451,12 @@ ok  	go-core-4/homework-15
 
 ## Домашнее задание 16: Приложения с базами данных (Пакет для БД фильмов с паттерном Repository)
 
-> 📖 **Теория:** [Том 4: Раздел 13 (Работа с базами данных: SQL, транзакции, Repository)](04-go-core-backend-web.md#13-работа-с-базами-данных-sql-и-реляционные-субд)  
+> 📖 **Теория:** [Том 4: Раздел 13 (Работа с базами данных: SQL, транзакции, Repository)](04-go-core-backend-web.md#13-работа-с-базами-данных-postgresql--pgxpool)  
 > 📚 **Руководство:** [go-database-interview-guide.md](go-database-interview-guide.md)  
 > 💻 **Код лекции:** [16-db-apps](../lessons/16-db-apps)  
 > 📁 **Каталог решения:** [homework-16](../lessons/16-db-apps/homework-16)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/16-db-apps/homework-16/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 16)](course-codebase-guide.md#урок-16-работа-с-бд-в-go-интерфейсы-и-драйверы)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 16)](course-codebase-guide.md#урок-16-работа-с-субд-из-go-и-паттерн-репозиторий)
 
 Решение полностью реализовано и протестировано в отдельной изолированной директории [`lessons/16-db-apps/homework-16`](../lessons/16-db-apps/homework-16) на основе схемы БД информационного сайта о фильмах из Занятия №15.
 
@@ -2534,12 +2534,12 @@ ok  	go-core-4/homework-16/pkg/db/pgsql	1.497s
 
 ## Домашнее задание 17: Архитектура Go-приложения (Clean Architecture и SOLID)
 
-> 📖 **Теория:** [Том 5: Разделы 18, 19 (Архитектура сервисов, Clean Architecture, SOLID)](05-go-core-testing-arch.md#18-архитектура-сервисов-и-паттерны-проектирования)  
+> 📖 **Теория:** [Том 5: Разделы 18, 19 (Архитектура сервисов, Clean Architecture, SOLID)](05-go-core-testing-arch.md#18-архитектура-сервисов-и-структурированное-логирование)  
 > 📚 **Руководство:** [go-system-design-guide.md](go-system-design-guide.md)  
 > 💻 **Код лекции:** [17-system-design](../lessons/17-system-design)  
 > 📁 **Каталог решения:** [homework-17](../lessons/17-system-design/homework-17)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/17-system-design/homework-17/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 17)](course-codebase-guide.md#урок-17-системный-дизайн-и-чистая-архитектура)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 17)](course-codebase-guide.md#урок-17-архитектура-solid-и-clean-architecture)
 
 Решение полностью реализовано и протестировано в отдельной изолированной директории [`lessons/17-system-design/homework-17`](../lessons/17-system-design/homework-17) без изменения или затирания предыдущих решений.
 
@@ -2606,12 +2606,12 @@ ok  	go-core-4/homework-17/solid/srp	2.561s
 
 ## Домашнее задание 18: Разработка микросервисов (URL Shortener Service)
 
-> 📖 **Теория:** [Том 5: Раздел 23 (Cloud-Ready и микросервисная архитектура, Docker, Prometheus)](05-go-core-testing-arch.md#23-cloud-ready-и-микросервисная-архитектура)  
+> 📖 **Теория:** [Том 5: Раздел 23 (Cloud-Ready и микросервисная архитектура, Docker, Prometheus)](05-go-core-testing-arch.md#23-cloud-ready-приложения-и-12-factor-app-в-go)  
 > 📚 **Руководство:** [go-system-design-guide.md](go-system-design-guide.md)  
 > 💻 **Код лекции:** [18-microservices](../lessons/18-microservices)  
 > 📁 **Каталог решения:** [homework-18](../lessons/18-microservices/homework-18)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/18-microservices/homework-18/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 18)](course-codebase-guide.md#урок-18-микросервисы-docker-и-контейнеризация)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 18)](course-codebase-guide.md#урок-18-микросервисы-контейнеризация-и-12-factor-app)
 
 Решение полностью реализовано и протестировано в отдельной изолированной директории [`lessons/18-microservices/homework-18`](../lessons/18-microservices/homework-18) со всеми требованиями к микросервисной архитектуре и контейнеризации.
 
@@ -2666,12 +2666,12 @@ ok  	go-core-4/homework-18/pkg/storage	1.797s
 
 ## Домашнее задание 19: Очереди сообщений и Асинхронная аналитика (Kafka / Event Sourcing)
 
-> 📖 **Теория:** [Том 5: Раздел 21 (Очереди сообщений: Kafka, RabbitMQ, EDA)](05-go-core-testing-arch.md#21-очереди-сообщений-и-брокеры-kafka-rabbitmq)  
+> 📖 **Теория:** [Том 5: Раздел 21 (Очереди сообщений: Kafka, RabbitMQ, EDA)](05-go-core-testing-arch.md#21-очереди-сообщений-и-кэширование-rabbitmq--kafka--redis)  
 > 📚 **Руководство:** [go-system-design-guide.md](go-system-design-guide.md)  
 > 💻 **Код лекции:** [19-queue](../lessons/19-queue)  
 > 📁 **Каталог решения:** [homework-19](../lessons/19-queue/homework-19)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/19-queue/homework-19/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 19)](course-codebase-guide.md#урок-19-очереди-сообщений-и-брокеры-kafka)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 19)](course-codebase-guide.md#урок-19-очереди-сообщений-apache-kafka-и-event-driven)
 
 Решение полностью реализовано и протестировано в отдельной изолированной директории [`lessons/19-queue/homework-19`](../lessons/19-queue/homework-19) без затирания решений предыдущих уроков.
 
@@ -2760,12 +2760,12 @@ ok  	go-core-4/homework-19/pkg/shortener/storage	0.510s
 
 ## Домашнее задание 20: Итоговый проект Lynks (NoSQL, Redis, PostgreSQL)
 
-> 📖 **Теория:** [Том 4: Раздел 13 (Базы данных)](04-go-core-backend-web.md#13-работа-с-базами-данных-sql-и-реляционные-субд) | [Том 5: Разделы 18, 23 (Архитектура, микросервисы, NoSQL/Redis)](05-go-core-testing-arch.md#21-очереди-сообщений-и-брокеры-kafka-rabbitmq)  
+> 📖 **Теория:** [Том 4: Раздел 13 (Базы данных)](04-go-core-backend-web.md#13-работа-с-базами-данных-postgresql--pgxpool) | [Том 5: Разделы 18, 23 (Архитектура, микросервисы, NoSQL/Redis)](05-go-core-testing-arch.md#21-очереди-сообщений-и-кэширование-rabbitmq--kafka--redis)  
 > 📚 **Руководства:** [go-system-design-guide.md](go-system-design-guide.md) | [go-database-interview-guide.md](go-database-interview-guide.md)  
 > 💻 **Код лекции:** [20-NoSQL](../lessons/20-NoSQL)  
 > 📁 **Каталог решения:** [homework-20](../lessons/20-NoSQL/homework-20) | Исходная спецификация: [`lynks/final.md`](../lynks/final.md)  
 > 🧪 **Тесты:** `go test -v -race ./lessons/20-NoSQL/homework-20/...`  
-> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 20)](course-codebase-guide.md#урок-20-nosql-базы-данных-и-кэширование-redis)
+> 🗺️ **Путеводитель:** [course-codebase-guide.md (Урок 20)](course-codebase-guide.md#урок-20-nosql-кэширование-cache-aside-и-метрики-prometheus)
 
 Решение полностью реализовано и протестировано в отдельной изолированной директории [`lessons/20-NoSQL/homework-20`](../lessons/20-NoSQL/homework-20) без затирания решений предыдущих уроков в строгом соответствии со спецификацией [`final.md`](../lynks/final.md).
 

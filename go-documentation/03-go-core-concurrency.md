@@ -9,7 +9,7 @@
 > - 🎯 **Задачник:** [homework-tasks.md (Урок 10: Конкурентность)](homework-tasks.md#урок-10-конкурентность-горутины-каналы-sync-worker-pool-context), [homework-tasks.md (ДЗ 10: Пинг-Понг)](homework-tasks.md#домашнее-задание-10-конкурентное-программирование-игра-в-пинг-понг).
 > - 🛠️ **Решение домашнего задания:** [homework-10](../lessons/10-concurrency/homework-10) — Синхронизация двух горутин по каналам (игра «Пинг-понг») и параллельная обработка.
 > - 💡 **Live-Coding:** [go-livecoding-guide.md](go-livecoding-guide.md) — 52 практические задачи с собеседований (Worker Pool, Semaphore, Rate Limiter).
-> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 2: Урок 10)](course-codebase-guide.md#урок-10-конкурентность-горутины-и-каналы).
+> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 2: Урок 10)](course-codebase-guide.md#урок-10-модель-конкурентности-go-горутины-и-каналы).
 
 ---
 

@@ -8,7 +8,7 @@
 >
 > - 📂 **Код лекций:** [00-docs](../lessons/00-docs) (Тулчейн, Go Modules), [01-intro](../lessons/01-intro) (Hello World, CLI-приложения), [02-syntax](../lessons/02-syntax) (Фундаментальный синтаксис, функции, циклы, defer, init).
 > - 🎯 **Задачник:** [homework-tasks.md (Уроки 1–3)](homework-tasks.md#урок-1-первая-программа-и-базовый-ввод-вывод-fmt) (Бизнес-логика Goflex: переменные, условия, циклы, функции).
-> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 1: Junior Go Developer)](course-codebase-guide.md#этап-1-junior-go-developer--фундамент-языка-и-структуры-данных).
+> - 🗺️ **Сквозной путеводитель:** [course-codebase-guide.md (Этап 1: Junior Go Developer)](course-codebase-guide.md#-этап-1-фундамент-go-синтаксис-память-и-структуры-данных-уроки-0005).
 
 ---
 
