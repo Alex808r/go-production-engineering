@@ -11,13 +11,22 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type idempotencyRecord struct {
+	opType       domain.OperationType
+	amount       decimal.Decimal
+	balanceAfter decimal.Decimal
+	walletID     uuid.UUID
+}
+
 type mockWalletRepo struct {
 	wallets map[uuid.UUID]*domain.Wallet
+	keys    map[string]idempotencyRecord
 }
 
 func newMockRepo() *mockWalletRepo {
 	return &mockWalletRepo{
 		wallets: make(map[uuid.UUID]*domain.Wallet),
+		keys:    make(map[string]idempotencyRecord),
 	}
 }
 
@@ -29,7 +38,16 @@ func (m *mockWalletRepo) GetByID(ctx context.Context, id uuid.UUID) (*domain.Wal
 	return &domain.Wallet{ID: w.ID, Balance: w.Balance}, nil
 }
 
-func (m *mockWalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType) (*domain.Wallet, error) {
+func (m *mockWalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType, idempotencyKey string) (*domain.Wallet, error) {
+	if idempotencyKey != "" {
+		if rec, exists := m.keys[idempotencyKey]; exists {
+			if rec.walletID != id || rec.opType != opType || !rec.amount.Equal(delta.Abs()) {
+				return nil, domain.ErrIdempotencyKeyConflict
+			}
+			return &domain.Wallet{ID: id, Balance: rec.balanceAfter}, nil
+		}
+	}
+
 	w, ok := m.wallets[id]
 	if !ok {
 		return nil, domain.ErrWalletNotFound
@@ -42,6 +60,14 @@ func (m *mockWalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta 
 
 	w.Balance = newBalance
 	w.UpdatedAt = time.Now()
+	if idempotencyKey != "" {
+		m.keys[idempotencyKey] = idempotencyRecord{
+			walletID:     id,
+			opType:       opType,
+			amount:       delta.Abs(),
+			balanceAfter: newBalance,
+		}
+	}
 	return &domain.Wallet{ID: w.ID, Balance: w.Balance}, nil
 }
 
@@ -109,6 +135,36 @@ func TestWalletService_ProcessOperation(t *testing.T) {
 	})
 	if err != domain.ErrWalletNotFound {
 		t.Errorf("expected ErrWalletNotFound, got: %v", err)
+	}
+
+	// 5. Idempotent replay with the same IdempotencyKey
+	reqIdem := domain.WalletOperationRequest{
+		WalletID:       walletID,
+		OperationType:  domain.OperationDeposit,
+		Amount:         decimal.NewFromInt(250),
+		IdempotencyKey: "idem-key-1",
+	}
+	resp1, err := svc.ProcessOperation(ctx, reqIdem)
+	if err != nil {
+		t.Fatalf("expected no error on first idempotent deposit, got: %v", err)
+	}
+	resp2, err := svc.ProcessOperation(ctx, reqIdem)
+	if err != nil {
+		t.Fatalf("expected no error on replay, got: %v", err)
+	}
+	if !resp1.Balance.Equal(decimal.NewFromInt(1450)) || !resp2.Balance.Equal(decimal.NewFromInt(1450)) {
+		t.Errorf("expected idempotent balance 1450 on both calls, got %v and %v", resp1.Balance, resp2.Balance)
+	}
+
+	// 6. IdempotencyKey conflict with different amount
+	_, err = svc.ProcessOperation(ctx, domain.WalletOperationRequest{
+		WalletID:       walletID,
+		OperationType:  domain.OperationDeposit,
+		Amount:         decimal.NewFromInt(999),
+		IdempotencyKey: "idem-key-1",
+	})
+	if err != domain.ErrIdempotencyKeyConflict {
+		t.Errorf("expected ErrIdempotencyKeyConflict, got: %v", err)
 	}
 }
 

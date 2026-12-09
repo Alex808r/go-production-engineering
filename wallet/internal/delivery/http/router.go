@@ -21,9 +21,11 @@ func NewRouter(h *WalletHandler) http.Handler {
 	// POST /api/v1/wallets (creation helper)
 	mux.HandleFunc("POST /api/v1/wallets", h.HandleCreateWallet)
 
-	// Health check for Docker / Kubernetes
+	// Health (liveness) и Readiness пробы для Docker / Kubernetes
 	mux.HandleFunc("GET /health", h.HandleHealth)
+	mux.HandleFunc("GET /healthz", h.HandleHealth)
 	mux.HandleFunc("GET /api/v1/health", h.HandleHealth)
+	mux.HandleFunc("GET /readyz", h.HandleReady)
 
 	// Wrap with middlewares
 	handler := RecoveryMiddleware(mux)

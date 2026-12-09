@@ -26,7 +26,7 @@ import (
 
 // getTestConfig подготавливает тестовую конфигурацию для локального прогона
 func getTestConfig() *config.Config {
-	cfg, err := config.Load("../config.env")
+	cfg, err := config.Load("../config/config.env")
 	if err != nil {
 		cfg = &config.Config{}
 	}

@@ -2,7 +2,7 @@
 # Этап 1: Сборка приложения (Builder stage)
 # Используем полный образ Go на базе легковесного Alpine Linux
 # ==============================================================================
-FROM golang:1.24-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 # Задаем рабочую директорию внутри контейнера сборщика
 WORKDIR /app
@@ -62,7 +62,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 COPY --from=builder /bin/wallet-app /app/wallet-app
 
 # Копируем конфигурационный файл окружения и SQL-миграции
-COPY config.env /app/config.env
+COPY config/config.env /app/config/config.env
 COPY migrations /app/migrations
 
 # Переключаемся на непривилегированного пользователя
@@ -80,7 +80,7 @@ EXPOSE 8080
 # start-period=5s — льготный период на запуск сервиса перед началом проверок.
 # ------------------------------------------------------------------------------
 HEALTHCHECK --interval=5s --timeout=3s --retries=5 --start-period=5s \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://localhost:8080/healthz || exit 1
 
 # Точка входа: команда запуска сервиса при старте контейнера
 ENTRYPOINT ["/app/wallet-app"]

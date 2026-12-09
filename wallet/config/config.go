@@ -33,16 +33,22 @@ type Config struct {
 	ServerShutdownTimeout time.Duration
 }
 
-// Load reads configuration from config.env file and environment variables.
+// Load reads configuration from config/config.env (or config.env) file and environment variables.
 func Load(envPath ...string) (*Config, error) {
-	path := "config.env"
+	paths := []string{"config/config.env", "config.env"}
 	if len(envPath) > 0 && envPath[0] != "" {
-		path = envPath[0]
+		paths = []string{envPath[0]}
 	}
 
-	// Try reading config.env if it exists
-	if err := loadEnvFile(path); err != nil && !os.IsNotExist(err) {
-		return nil, fmt.Errorf("failed to parse env file %s: %w", path, err)
+	// Try reading the first existing env file
+	for _, path := range paths {
+		err := loadEnvFile(path)
+		if err == nil {
+			break
+		}
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("failed to parse env file %s: %w", path, err)
+		}
 	}
 
 	cfg := &Config{

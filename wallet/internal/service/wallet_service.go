@@ -67,8 +67,8 @@ func (s *walletService) ProcessOperation(ctx context.Context, req domain.WalletO
 	s.locker.Lock(req.WalletID)
 	defer s.locker.Unlock(req.WalletID)
 
-	// Выполнение атомарного обновления в PostgreSQL
-	wallet, err := s.repo.UpdateBalance(ctx, req.WalletID, delta, req.OperationType)
+	// Выполнение атомарного обновления в PostgreSQL (с опциональным ключом идемпотентности)
+	wallet, err := s.repo.UpdateBalance(ctx, req.WalletID, delta, req.OperationType, req.IdempotencyKey)
 	if err != nil {
 		return nil, err
 	}

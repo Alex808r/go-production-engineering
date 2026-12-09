@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"time"
 
 	"github.com/Alex808r/wallet/config"
@@ -72,12 +72,20 @@ func (r *WalletRepo) Pool() *pgxpool.Pool {
 	return r.pool
 }
 
+// Ping проверяет физическую доступность PostgreSQL (используется для readiness-пробы /readyz).
+func (r *WalletRepo) Ping(ctx context.Context) error {
+	if r.pool == nil {
+		return errors.New("database pool is not initialized")
+	}
+	return r.pool.Ping(ctx)
+}
+
 // AutoMigrate автоматически применяет DDL-схему при первом запуске сервиса.
 func (r *WalletRepo) AutoMigrate(ctx context.Context) error {
 	query := `
 	CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
-	-- Таблица кошельков
+	-- Таблица кошельков (PRIMARY KEY автоматически создает уникальный B-Tree индекс по id)
 	-- CHECK (balance >= 0) — ключевая защита на уровне ядра СУБД от отрицательного баланса
 	CREATE TABLE IF NOT EXISTS wallets (
 		id UUID PRIMARY KEY,
@@ -85,8 +93,6 @@ func (r *WalletRepo) AutoMigrate(ctx context.Context) error {
 		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);
-
-	CREATE INDEX IF NOT EXISTS idx_wallets_id ON wallets(id);
 
 	-- Таблица аудита всех операций (для финансовой прозрачности и истории)
 	CREATE TABLE IF NOT EXISTS wallet_transactions (
@@ -99,6 +105,16 @@ func (r *WalletRepo) AutoMigrate(ctx context.Context) error {
 	);
 
 	CREATE INDEX IF NOT EXISTS idx_wallet_transactions_wallet_id ON wallet_transactions(wallet_id);
+
+	-- Таблица ключей идемпотентности для безопасного повтора POST /api/v1/wallet
+	CREATE TABLE IF NOT EXISTS wallet_operation_keys (
+		idempotency_key TEXT PRIMARY KEY,
+		wallet_id UUID NOT NULL REFERENCES wallets(id) ON DELETE CASCADE,
+		operation_type VARCHAR(20) NOT NULL,
+		amount NUMERIC(18, 2) NOT NULL,
+		balance_after NUMERIC(18, 2) NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
 	`
 	_, err := r.pool.Exec(ctx, query)
 	return err
@@ -153,26 +169,34 @@ func (r *WalletRepo) Create(ctx context.Context, id uuid.UUID, initialBalance de
 // Если база данных вернула транзиентную ошибку (deadlock 40P01 или serialization failure 40001),
 // запрос не завершается ошибкой 500, а повторяется до 5 раз с экспоненциальной задержкой.
 // -----------------------------------------------------------------------------
-func (r *WalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType) (*domain.Wallet, error) {
+func (r *WalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType, idempotencyKey string) (*domain.Wallet, error) {
 	var lastErr error
 
 	for attempt := 0; attempt < maxRetries; attempt++ {
-		wallet, err := r.executeUpdate(ctx, id, delta, opType)
+		wallet, err := r.executeUpdate(ctx, id, delta, opType, idempotencyKey)
 		if err == nil {
 			return wallet, nil // Успех
 		}
 
 		// Доменные бизнес-ошибки повторять бессмысленно — сразу возвращаем клиенту
-		if errors.Is(err, domain.ErrWalletNotFound) || errors.Is(err, domain.ErrInsufficientFunds) {
+		if errors.Is(err, domain.ErrWalletNotFound) ||
+			errors.Is(err, domain.ErrInsufficientFunds) ||
+			errors.Is(err, domain.ErrIdempotencyKeyConflict) {
 			return nil, err
+		}
+
+		// Если параллельная реплика успела записать тот же idempotency_key (23505),
+		// наша транзакция уже откатилась — читаем сохранённый результат.
+		if idempotencyKey != "" && isUniqueViolation(err) {
+			return r.lookupIdempotencyKey(ctx, idempotencyKey, id, opType, delta.Abs())
 		}
 
 		// Проверяем, является ли ошибка временной ошибкой базы данных
 		if isRetryable(err) {
 			lastErr = err
-			// Exponential Backoff с добавлением случайного джиттера (0..3 мс)
+			// Exponential Backoff с добавлением случайного джиттера (0..2 мс)
 			// для предотвращения эффекта "толпы" (thundering herd)
-			sleepTime := time.Duration(1<<attempt)*time.Millisecond + time.Duration(rand.Intn(3))*time.Millisecond
+			sleepTime := time.Duration(1<<attempt)*time.Millisecond + time.Duration(rand.IntN(3))*time.Millisecond
 			select {
 			case <-time.After(sleepTime):
 				continue
@@ -188,13 +212,25 @@ func (r *WalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta deci
 	return nil, fmt.Errorf("update balance failed after %d retries: %w", maxRetries, lastErr)
 }
 
-// executeUpdate выполняет единую ACID-транзакцию изменения баланса и записи в аудит-лог.
-func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType) (*domain.Wallet, error) {
+// executeUpdate выполняет единую ACID-транзакцию изменения баланса, записи в аудит-лог
+// и (при наличии Idempotency-Key) фиксации ключа идемпотентности.
+func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType, idempotencyKey string) (*domain.Wallet, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
+
+	// Если передан Idempotency-Key, проверяем, не выполнялась ли операция ранее
+	if idempotencyKey != "" {
+		existing, found, err := queryIdempotencyKey(ctx, tx, idempotencyKey, id, opType, delta.Abs())
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			return existing, nil
+		}
+	}
 
 	// --------------------------------------------------------------------------
 	// АТОМАРНЫЙ SQL-ЗАПРОС:
@@ -217,8 +253,11 @@ func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta deci
 			// Было ли это отсутствие кошелька или нехватка баланса?
 			var existingID uuid.UUID
 			checkErr := tx.QueryRow(ctx, `SELECT id FROM wallets WHERE id = $1`, id).Scan(&existingID)
-			if errors.Is(checkErr, pgx.ErrNoRows) {
-				return nil, domain.ErrWalletNotFound // Кошелька нет -> 404 Not Found
+			if checkErr != nil {
+				if errors.Is(checkErr, pgx.ErrNoRows) {
+					return nil, domain.ErrWalletNotFound // Кошелька нет -> 404 Not Found
+				}
+				return nil, fmt.Errorf("failed to verify wallet existence: %w", checkErr)
 			}
 			return nil, domain.ErrInsufficientFunds // Кошелек есть, но условие (balance + delta >= 0) ложно -> 400 Bad Request
 		}
@@ -230,7 +269,20 @@ func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta deci
 		INSERT INTO wallet_transactions (wallet_id, operation_type, amount, balance_after, created_at)
 		VALUES ($1, $2, $3, $4, NOW())
 	`
-	_, _ = tx.Exec(ctx, insertAuditQuery, id, string(opType), delta.Abs(), w.Balance)
+	if _, err := tx.Exec(ctx, insertAuditQuery, id, string(opType), delta.Abs(), w.Balance); err != nil {
+		return nil, fmt.Errorf("failed to insert audit transaction: %w", err)
+	}
+
+	// Сохраняем ключ идемпотентности в той же транзакции
+	if idempotencyKey != "" {
+		insertKeyQuery := `
+			INSERT INTO wallet_operation_keys (idempotency_key, wallet_id, operation_type, amount, balance_after, created_at)
+			VALUES ($1, $2, $3, $4, $5, NOW())
+		`
+		if _, err := tx.Exec(ctx, insertKeyQuery, idempotencyKey, id, string(opType), delta.Abs(), w.Balance); err != nil {
+			return nil, fmt.Errorf("failed to insert idempotency key: %w", err)
+		}
+	}
 
 	// Фиксация транзакции
 	if err := tx.Commit(ctx); err != nil {
@@ -238,6 +290,55 @@ func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta deci
 	}
 
 	return &w, nil
+}
+
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func queryIdempotencyKey(ctx context.Context, q rowQuerier, key string, walletID uuid.UUID, opType domain.OperationType, amount decimal.Decimal) (*domain.Wallet, bool, error) {
+	var (
+		savedWalletID uuid.UUID
+		savedOpType   string
+		savedAmount   decimal.Decimal
+		savedBalance  decimal.Decimal
+	)
+	err := q.QueryRow(
+		ctx,
+		`SELECT wallet_id, operation_type, amount, balance_after FROM wallet_operation_keys WHERE idempotency_key = $1`,
+		key,
+	).Scan(&savedWalletID, &savedOpType, &savedAmount, &savedBalance)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, nil
+		}
+		return nil, false, fmt.Errorf("failed to query idempotency key: %w", err)
+	}
+
+	if savedWalletID != walletID || savedOpType != string(opType) || !savedAmount.Equal(amount) {
+		return nil, true, domain.ErrIdempotencyKeyConflict
+	}
+
+	return &domain.Wallet{
+		ID:      savedWalletID,
+		Balance: savedBalance,
+	}, true, nil
+}
+
+func (r *WalletRepo) lookupIdempotencyKey(ctx context.Context, key string, walletID uuid.UUID, opType domain.OperationType, amount decimal.Decimal) (*domain.Wallet, error) {
+	w, found, err := queryIdempotencyKey(ctx, r.pool, key, walletID, opType, amount)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, fmt.Errorf("idempotency key %q conflict without persisted record", key)
+	}
+	return w, nil
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 // isRetryable проверяет коды ошибок PostgreSQL:

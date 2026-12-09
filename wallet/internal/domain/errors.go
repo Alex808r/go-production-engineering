@@ -17,4 +17,7 @@ var (
 
 	// ErrInvalidWalletID is returned when the wallet UUID is invalid or nil.
 	ErrInvalidWalletID = errors.New("invalid wallet id format")
+
+	// ErrIdempotencyKeyConflict is returned when an Idempotency-Key is reused with different parameters.
+	ErrIdempotencyKeyConflict = errors.New("idempotency key reused with different request parameters")
 )

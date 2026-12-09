@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -213,16 +214,34 @@ func TestHandler_GetBalance(t *testing.T) {
 	}
 }
 
-func TestHandler_Health(t *testing.T) {
+func TestHandler_HealthAndReady(t *testing.T) {
 	svc := newMockService()
+
+	// 1. Liveness /health and /healthz
 	h := NewWalletHandler(svc)
 	router := NewRouter(h)
 
-	req := httptest.NewRequest(http.MethodGet, "/health", nil)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+	for _, path := range []string{"/health", "/healthz", "/readyz"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
 
-	if w.Code != http.StatusOK {
-		t.Errorf("expected 200, got: %d", w.Code)
+		if w.Code != http.StatusOK {
+			t.Errorf("GET %s: expected 200, got: %d", path, w.Code)
+		}
+	}
+
+	// 2. Readiness failure returns 503 Service Unavailable
+	failingHandler := NewWalletHandler(svc, func(ctx context.Context) error {
+		return errors.New("postgres unreachable")
+	})
+	failingRouter := NewRouter(failingHandler)
+
+	req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
+	w := httptest.NewRecorder()
+	failingRouter.ServeHTTP(w, req)
+
+	if w.Code != http.StatusServiceUnavailable {
+		t.Errorf("GET /readyz with failing check: expected 503, got: %d", w.Code)
 	}
 }

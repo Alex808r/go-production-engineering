@@ -1,10 +1,15 @@
 package sync
 
 import (
-	"hash/fnv"
 	"sync"
 
 	"github.com/google/uuid"
+)
+
+const (
+	// FNV-1a 32-bit constants (RFC / Fowler-Noll-Vo) для вычисления хеша без аллокаций.
+	fnvOffset32 uint32 = 2166136261
+	fnvPrime32  uint32 = 16777619
 )
 
 // defaultStripeCount определяет число независимых полос (мьютексов) по умолчанию.
@@ -60,9 +65,12 @@ func (kl *KeyLocker) Unlock(id uuid.UUID) {
 	kl.stripes[idx].Unlock()
 }
 
-// hash вычисляет 32-битный хеш FNV-1a от байтового среза UUID без аллокаций памяти.
+// hash вычисляет 32-битный хеш FNV-1a от 16 байт UUID без аллокаций памяти (0 allocs/op).
 func (kl *KeyLocker) hash(id uuid.UUID) uint32 {
-	h := fnv.New32a()
-	_, _ = h.Write(id[:]) // Прямая запись 16 байт UUID в хешер
-	return h.Sum32()
+	h := fnvOffset32
+	for _, b := range id {
+		h ^= uint32(b)
+		h *= fnvPrime32
+	}
+	return h
 }

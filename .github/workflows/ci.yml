@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Build, Vet & Race Test
+  test-root:
+    name: Root Module (Build, Vet & Race Test)
     runs-on: ubuntu-latest
 
     steps:
@@ -40,9 +40,50 @@ jobs:
       - name: Run all tests with race detector
         run: go test -v -race -timeout 10m ./...
 
+      - name: Verify AI agent setup and documentation links
+        run: python3 scripts/agents/check_setup.py
+
       - name: Run security vulnerability scan (govulncheck)
         uses: golang/govulncheck-action@v1
         continue-on-error: true
         with:
           go-version-file: 'go.mod'
           go-package: ./...
+
+  test-wallet:
+    name: Wallet Module (Build, Vet & Race Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wallet
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'wallet/go.mod'
+          cache: true
+          check-latest: true
+
+      - name: Verify module dependencies
+        run: |
+          go mod download
+          go mod verify
+
+      - name: Run static analysis (go vet)
+        run: go vet ./...
+
+      - name: Compile all packages (go build)
+        run: go build ./...
+
+      - name: Run all tests with race detector
+        run: go test -v -race -timeout 5m ./...
+
+      - name: Run golangci-lint (wallet)
+        uses: golangci/golangci-lint-action@v7
+        with:
+          working-directory: wallet
+          args: --config=../.golangci.yml

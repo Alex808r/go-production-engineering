@@ -25,11 +25,11 @@
 Репозиторий включает:
 - **22 тематических модуля** с примерами кода от базового синтаксиса до распределенных систем в каталоге [lessons](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons) (`00-docs` — `22-modern-go`);
 - **19 практических домашних заданий** с полным тестовым покрытием (`homework-02` — `homework-20`), реализованных самостоятельно с нуля;
-- **3 сквозных продакшн-проекта**:
-  - [GoSearch](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/GoSearch) — многопоточный поисковый движок (краулер, инвертированный индекс, бинарный поиск, TCP и REST API, веб-интерфейс);
-  - [lynks](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lynks) — распределенный микросервис сокращения ссылок (Clean Architecture, PostgreSQL, Redis/Memcached, Kafka/Event-Driven, Prometheus метрики, Docker Compose);
-  - [wallet](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet) — высоконагруженный финансовый REST-сервис управления балансом (1000+ RPS на кошелек, шардированный `KeyLocker`, пул соединений `pgxpool`, строгая изоляция транзакций, идемпотентность, Docker Compose, e2e стресс-тесты под нагрузкой);
-- **Фундаментальную базу знаний** в каталоге [go-documentation](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation): 7 подробных томов теории (включая материалы и практические реализации из книги Джона Боднера *«Learning Go 2nd Edition»* и её репозитория [learning-go-book-2e](https://github.com/learning-go-book-2e)), шпаргалки, настольный справочник по стандартным пакетам и коллекциям, гайды по Docker & Compose, ядру Linux и системному программированию, базам данных, System Design, Enterprise-стандартам (Kafka Outbox/DLQ, gRPC, CI/CD, AppSec), лайвкодингу (52 задачи по Go, 33 задачи по SQL, 9 квизов рантайма) и 14 ловушкам рантайма;
+- **3 сквозных проекта**:
+  - [GoSearch](GoSearch) — консольный поисковый движок (веб-краулер, инвертированный индекс, бинарный поиск; сетевые TCP/HTTP/REST-версии и JSON-хранилище реализованы в модулях [`lessons/05-io`..`13-api`](lessons));
+  - [lynks](lynks) — распределенный микросервис сокращения ссылок (два сервиса `shortener` + `memcache`, PostgreSQL, Redis, Cache-Aside, Prometheus-метрики, Docker Compose; отдельная event-driven версия с Apache Kafka — в [`lessons/19-queue/homework-19`](lessons/19-queue/homework-19));
+  - [wallet](wallet) — высоконагруженный финансовый REST-сервис управления балансом (шардированный zero-alloc `KeyLocker` на 4096 полос, `pgxpool`, транзакционная идемпотентность через `Idempotency-Key`, структурированные логи `log/slog`, `/healthz` и `/readyz`, Docker Compose, стресс-тест 1000 конкурентных запросов под `-race`);
+- **Фундаментальную базу знаний** в каталоге [go-documentation](go-documentation): 7 подробных томов теории (включая материалы и практические реализации из книги Джона Боднера *«Learning Go 2nd Edition»* и её репозитория [learning-go-book-2e](https://github.com/learning-go-book-2e)), шпаргалки, честный [трек подготовки к собеседованию](go-documentation/go-interview-practice-track.md), настольный справочник по стандартным пакетам и коллекциям, гайды по Docker & Compose, ядру Linux и сетям, базам данных (включая PgBouncer, ClickHouse, Elasticsearch), System Design, Enterprise-стандартам (Kafka Outbox/DLQ, gRPC, CI/CD, AppSec), лайвкодингу (52 задачи по Go, 33 задачи по SQL, 9 квизов рантайма) и 14 ловушкам рантайма;
 - **Промышленный регламент работы с AI-ассистентами** ([AGENTS.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/AGENTS.md) и [CLAUDE.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/CLAUDE.md)) для стандартизации Agentic Pair Programming.
 
 ---
@@ -39,7 +39,8 @@
 Каждый тематический каталог модуля внутри директории [`lessons/`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons) (`02-syntax`, `03-algorithms` и т.д.) является **самодостаточным**: он содержит лекционные материалы, конспект темы и вложенное практическое домашнее задание (`homework-XX`).
 
 ```text
-go-course-4/
+go-production-engineering/
+├── .golangci.yml               # Конфигурация статического анализа (golangci-lint v2)
 ├── AGENTS.md                   # Промышленный регламент для AI-ассистентов (Agentic Engineering)
 ├── CLAUDE.md                   # Точка входа для Claude Code (ссылка на AGENTS.md)
 ├── lessons/                    # Тематические модули курса (00-docs ... 22-modern-go)
@@ -61,22 +62,26 @@ go-course-4/
 │   ├── 04-go-core-backend-web.md           # Том 4: Web, net/http (Go 1.22+), ResponseController streaming, REST, БД
 │   ├── 05-go-core-testing-arch.md          # Том 5: Тестирование, Clean Arch, gRPC streaming, Kafka/NATS, K8s, SLA/SLO
 │   ├── 06-go-core-algorithms-interview.md  # Том 6: Алгоритмы, структуры данных, unsafe/reflect, Swiss Tables, STAR, ATS
+│   ├── ai-agents-guide.md                  # Подключение AI-агентов и каталог навыков репозитория
+│   ├── anthropic-claude-code-playbook.md   # Инженерный плейбук работы с AI-агентами
 │   ├── course-codebase-guide.md            # Путеводитель по кодовой базе репозитория
 │   ├── docker-and-compose-starter-guide.md # Практическое руководство по Docker и Docker Compose
 │   ├── go-core-cheatsheet.md               # Быстрая шпаргалка по Go
-│   ├── go-database-interview-guide.md      # Вопросы и практика по SQL и NoSQL (блокировки, транзакции, MVCC)
+│   ├── go-database-interview-guide.md      # Вопросы и практика по SQL и NoSQL (MVCC, PgBouncer, ClickHouse, Elasticsearch)
 │   ├── go-design-patterns-guide.md         # Паттерны проектирования в Go (GoF, Concurrency, Highload, антипаттерны)
+│   ├── go-interview-practice-track.md      # Трек до собеседования: разбор wallet/lynks, замеры, инциденты
 │   ├── go-livecoding-guide.md              # Задачи для лайвкодинга с разбором (52 задачи)
 │   ├── go-modern-features-guide.md         # Руководство по фичам Go 1.21–1.26+ (slog, iter, synctest, Swiss Tables)
-│   ├── go-os-and-linux-interview-guide.md  # Гайд по ОС, Ядру Linux, Сетям и Системному программированию
+│   ├── go-os-and-linux-interview-guide.md  # Гайд по ОС, Ядру Linux, Сетям (TCP/DNS/HTTP3) и Системному программированию
 │   ├── go-production-backend-guide.md      # Промышленный backend: CI/CD, Kafka Outbox/DLQ, gRPC, AppSec
 │   ├── go-secrets-and-traps-guide.md       # 14 ловушек и секретов Go (память, утечки горутин, typed nil)
 │   ├── go-std-collections-guide.md         # Справочник по стандартным коллекциям и пакетам Go
 │   ├── go-system-design-guide.md           # Проектирование распределенных систем
+│   ├── go-tooling-and-stdlib-guide.md      # Tooling и карта стандартной библиотеки Go
 │   ├── real-world-go-development-guide.md  # Реальная работа Go-бэкендера: процессы, задачи с кодом, Code Review
 │   ├── homework-tasks.md                   # Формулировки домашних заданий
 │   ├── sql-livecoding-guide.md             # Практика SQL запросов (33 задачи от базовых до LeetCode Hard)
-│   └── mermaid-diagrams/                  # Стандарты визуализации архитектуры Mermaid
+│   └── mermaid-diagrams/                   # Стандарты визуализации архитектуры Mermaid
 └── README.md                   # Главный путеводитель (этот файл)
 ```
 
@@ -88,9 +93,9 @@ go-course-4/
 
 | Проект | Архитектура и стек | Ключевые инженерные решения |
 |---|---|---|
-| **[GoSearch](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/GoSearch)** | Стандартная библиотека Go (`net/http`, `net`, `sync`), Gorilla Mux, HTML templates | Параллельный веб-краулер, инвертированный индекс документов, быстрый бинарный поиск, строковое ранжирование, файловое хранение (JSON), TCP-сервер и веб-интерфейс. |
-| **[lynks](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lynks)** | Clean Architecture, PostgreSQL (`pgx`), Redis / Memcached, Apache Kafka, Prometheus, Docker Compose | Распределенный сервис сокращения URL: Cache-Aside кэширование, асинхронный стриминг событий переходов в Kafka, консьюмер аналитики, метрики попаданий в кэш для Prometheus, Docker Compose окружение. |
-| **[wallet](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet)** | Clean Architecture, PostgreSQL (`pgxpool`), шардированный `KeyLocker`, Docker Compose, e2e тесты | Высоконагруженный финансовый REST API кошелька: поддержка **1000+ RPS на один кошелек**, сериализация операций через шардированный in-memory `KeyLocker` (4096 шардов), атомарный SQL UPDATE, защита пула соединений PostgreSQL от истощения, автоматический retry с бэкоффом, e2e тесты на состояние гонки (`-race`). |
+| **[GoSearch](GoSearch)** | Стандартная библиотека Go (`net/http`, `net`, `flag`) | Консольный поисковый движок: веб-краулер, инвертированный индекс документов, бинарный поиск по ID; сетевые TCP/HTTP/REST-реализации и JSON-персистентность — в `lessons/05..13`. |
+| **[lynks](lynks)** | Clean Architecture, PostgreSQL (`pgx/v4`), Redis, Prometheus, Docker Compose | Двухсервисный URL-сокращатель (`shortener` + `memcache`): Cache-Aside кэширование, Prometheus-метрики с низкой кардинальностью по шаблону маршрута, Docker Compose. Event-driven вариант с Kafka — в `lessons/19-queue/homework-19`. |
+| **[wallet](wallet)** | Clean Architecture, PostgreSQL (`pgxpool`), zero-alloc `KeyLocker`, `log/slog`, Docker Compose | Высоконагруженный финансовый REST API кошелька: шардированный in-memory `KeyLocker` (4096 шардов, 0 allocs/op), атомарный SQL `UPDATE`, транзакционная идемпотентность (`Idempotency-Key`), `/healthz` + `/readyz` (`pool.Ping`), retry с backoff, залповый стресс-тест 1000 запросов под `-race`. |
 
 ---
 
@@ -105,7 +110,7 @@ go-course-4/
 | **Распределенные системы & Kafka** | [lynks/](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lynks), [lessons/19-queue](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/19-queue) | Асинхронная шина событий Apache Kafka (Producer/Consumer группы, ребалансировка, оффсеты, Consumer Lag), паттерн Transactional Outbox (решение проблемы Dual Write), двухуровневый Cache-Aside с Redis.<br>🔗 **Код:** [`lynks/`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lynks), [`lessons/19-queue/homework-19`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/19-queue/homework-19), [Том 5: разд. 21.3](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/05-go-core-testing-arch.md#213-transactional-outbox-pattern-решение-проблемы-dual-write) |
 | **Поисковые алгоритмы & Low-level Go** | [GoSearch/](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/GoSearch) | Параллельный краулер веб-страниц, инвертированный индекс документов (`map[string][]int`), строковый бинарный поиск, выравнивание структур (Memory padding), zero-copy преобразования через `unsafe`.<br>🔗 **Код:** [`GoSearch/pkg`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/GoSearch/pkg), [`lessons/22-modern-go/07-secrets-and-traps`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/22-modern-go/07-secrets-and-traps) |
 | **Observability, Метрики & SRE** | [lessons/08-prof_debug](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/08-prof_debug), [lynks](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lynks) | Мониторинг надежности (SLA, SLO, SLI, перцентили $p50..p99.9$, гистограммы Prometheus `_bucket` и `histogram_quantile`), OpenTelemetry трассировка, структурированные логи `log/slog`, `pprof` CPU/MEM/Block/Goroutine.<br>🔗 **Код:** [`lessons/08-prof_debug`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/08-prof_debug), [`lessons/20-NoSQL/homework-20`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/20-NoSQL/homework-20), [Том 5: разд. 22.1](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/05-go-core-testing-arch.md#221-метрики-prometheus) |
-| **Linux Internals, Docker & K8s** | [go-os-and-linux-guide](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/go-os-and-linux-interview-guide.md) | Multi-stage Dockerfile (Scratch образ до 15 МБ), Kubernetes Probes (Startup, Liveness, Readiness), защита от CFS CPU Throttling (`automaxprocs`) и OOM Killer (`GOMEMLIMIT`), устройство виртуальной памяти Linux, TLB, Hugepages, сокеты, сисколы.<br>🔗 **Код:** [`wallet/Dockerfile`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/wallet/Dockerfile), [`go-os-and-linux-interview-guide.md`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/go-os-and-linux-interview-guide.md) |
+| **Linux Internals, Docker & K8s** | [go-os-and-linux-guide](go-documentation/go-os-and-linux-interview-guide.md) | Multi-stage Dockerfile (Alpine runtime ~15–20 МБ, non-root user), Kubernetes Probes (Startup, Liveness `/healthz`, Readiness `/readyz`), `preStop` zero-downtime, защита от CFS CPU Throttling и OOM Killer (`GOMEMLIMIT`), устройство виртуальной памяти Linux, TLB, Hugepages, TCP/DNS/HTTP3, сисколы.<br>🔗 **Код:** [`wallet/Dockerfile`](wallet/Dockerfile), [`go-os-and-linux-interview-guide.md`](go-documentation/go-os-and-linux-interview-guide.md) |
 | **Modern Go (Go 1.22–1.26+)** | [lessons/22-modern-go](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/22-modern-go) | Swiss Tables (Go 1.24+), `testing/synctest` детерминированное тестирование конкурентности (Go 1.25+), Range-over-func (`iter.Seq`), `slices`/`maps`, пакеты `unique` и `weak`.<br>🔗 **Код:** [`lessons/22-modern-go`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/lessons/22-modern-go), [go-modern-features-guide.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/go-documentation/go-modern-features-guide.md) |
 | **Agentic AI Engineering (Тренды 2026)** | [AGENTS.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/AGENTS.md), [CLAUDE.md](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/CLAUDE.md) | Промышленный регламент парного программирования с AI-ассистентами: жесткий Git Safety (запрет коммитов без согласования), Code Evidence, мультимодульная верификация.<br>🔗 **Код:** [`AGENTS.md`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/AGENTS.md), [`CLAUDE.md`](file:///Users/user/workspace/golang_projects/go-core-4/go-production-engineering/CLAUDE.md) |
 
