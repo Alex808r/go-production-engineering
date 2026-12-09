@@ -42,7 +42,7 @@
 | **2. Абстракции и I/O** | [Том 2: разд. 9–10](02-go-core-oop-methods.md) | Методы, интерфейсы, полиморфизм, ошибки, `io.Reader/Writer` | [05-io](../lessons/05-io), [06-oop](../lessons/06-oop), [09-interfaces](../lessons/09-interfaces) | [Урок 9](homework-tasks.md#урок-9-интерфейсы-полиморфизм-и-type-switch), [homework-05 (I/O & Cache)](../lessons/05-io/homework-05), [homework-06 (OOP Engine)](../lessons/06-oop/homework-06), [homework-09 (Ifaces)](../lessons/09-interfaces/homework-09) |
 | **3. Конкурентность** | [Том 3: разд. 11, 14–16](03-go-core-concurrency.md) | Горутины, каналы, `sync`, `context`, планировщик GMP, GC | [10-concurrency](../lessons/10-concurrency), [21-interview](../lessons/21-interview) | [Урок 10](homework-tasks.md#урок-10-конкурентность-горутины-каналы-sync-worker-pool-context), [homework-10 (Ping-Pong)](../lessons/10-concurrency/homework-10), [Live-coding (52 задачи)](go-livecoding-guide.md) |
 | **4. Backend & Сеть** | [Том 4: разд. 12, 13, 28, 29](04-go-core-backend-web.md) | TCP-сокеты, HTTP, REST API, PostgreSQL, `pgxpool`, время | [11-network](../lessons/11-network), [12-web-apps](../lessons/12-web-apps), [13-api](../lessons/13-api), [15-sql](../lessons/15-sql), [16-db-apps](../lessons/16-db-apps) | [Уроки 11–12](homework-tasks.md#урок-11-web-http-rest-api-и-middleware), [homework-11 (TCP)](../lessons/11-network/homework-11), [homework-12 (Web)](../lessons/12-web-apps/homework-12), [homework-13 (REST)](../lessons/13-api/homework-13), [homework-15 (SQL)](../lessons/15-sql/homework-15), [homework-16 (Repository)](../lessons/16-db-apps/homework-16) |
-| **5. Инженерия & Архитектура** | [Том 5: разд. 17–25](05-go-core-testing-arch.md) | Тесты, бенчмарки, `pprof`, Clean Arch, gRPC, очереди, микросервисы, Highload (1000+ RPS) | [07-testing](../lessons/07-testing), [08-prof_debug](../lessons/08-prof_debug), [14-RPC](../lessons/14-RPC), [17-system-design](../lessons/17-system-design), [18-microservices](../lessons/18-microservices), [19-queue](../lessons/19-queue), [20-NoSQL](../lessons/20-NoSQL), [wallet](../wallet) | [homework-07 (TDD)](../lessons/07-testing/homework-07), [homework-08 (pprof)](../lessons/08-prof_debug/homework-08), [homework-14 (RPC)](../lessons/14-RPC/homework-14), [homework-17 (Clean Arch)](../lessons/17-system-design/homework-17), [homework-18 (Docker)](../lessons/18-microservices/homework-18), [homework-19 (Kafka)](../lessons/19-queue/homework-19), [homework-20 (Lynks)](../lessons/20-NoSQL/homework-20), [wallet (1000+ RPS)](../wallet) |
+| **5. Инженерия & Архитектура** | [Том 5: разд. 17–25](05-go-core-testing-arch.md) | Тесты, бенчмарки, `pprof`, Clean Arch, gRPC, очереди, микросервисы, Highload (1000+ RPS) | [07-testing](../lessons/07-testing), [08-prof_debug](../lessons/08-prof_debug), [14-RPC](../lessons/14-RPC), [17-system-design](../lessons/17-system-design), [18-microservices](../lessons/18-microservices), [19-queue](../lessons/19-queue), [20-NoSQL](../lessons/20-NoSQL), [wallet](../wallet) | [homework-07 (TDD)](../lessons/07-testing/homework-07), [homework-08 (pprof)](../lessons/08-prof_debug/homework-08), [homework-14 (RPC)](../lessons/14-RPC/homework-14), [homework-17 (Clean Arch)](../lessons/17-system-design/homework-17), [homework-18 (Docker)](../lessons/18-microservices/homework-18), [homework-19 (Kafka)](../lessons/19-queue/homework-19), [homework-20 (Lynks)](../lessons/20-NoSQL/homework-20), [wallet (залп 1000)](../wallet) |
 | **6. Алгоритмы & Собеседования** | [Том 6: разд. 26–27, 30–36](06-go-core-algorithms-interview.md),<br>[Linux Guide](go-os-and-linux-interview-guide.md),<br>[AGENTS.md](../AGENTS.md) | Сложность $O$, поиск, списки, деревья, heap, собеседование, ядро Linux, AI-Pairing | [03-algorithms](../lessons/03-algorithms), [04-datastructs](../lessons/04-datastructs), [21-interview](../lessons/21-interview) | [homework-03 (Index)](../lessons/03-algorithms/homework-03), [homework-04 (List)](../lessons/04-datastructs/homework-04), [Live-Coding (52 задачи)](go-livecoding-guide.md), [SQL-Задачи (33 задачи)](sql-livecoding-guide.md), [Linux Guide](go-os-and-linux-interview-guide.md) |
 
 **Как читать:** каждый раздел — объяснение, код и «ловушки». Примеры лучше *набирать и запускать* (`go run .`). Блоки «🛡️ собеседования» и разборы runtime (hchan, hmap, GMP) на первом проходе можно пропустить. Шпаргалка: [go-core-cheatsheet.md](go-core-cheatsheet.md).
@@ -65,6 +65,7 @@
 | Docker / Compose | [5 §23](05-go-core-testing-arch.md#23-cloud-ready-приложения-и-12-factor-app-в-go), [6 §35](06-go-core-algorithms-interview.md#35-production-ready-сборка-dockerfile-и-cicd-линтинг) | [docker-and-compose-starter-guide](docker-and-compose-starter-guide.md) |
 | Production backend, Kafka, CI | [5 §21–25](05-go-core-testing-arch.md) | [go-production-backend-guide](go-production-backend-guide.md), [real-world-go-development-guide](real-world-go-development-guide.md) |
 | Паттерны / System Design | [5 §18, 25](05-go-core-testing-arch.md) | [go-design-patterns-guide](go-design-patterns-guide.md), [go-system-design-guide](go-system-design-guide.md) |
+| Как рассказывать `wallet` и `lynks` | исходники [wallet](../wallet), [lynks](../lynks) | [go-interview-practice-track](go-interview-practice-track.md) |
 | Алгоритмы и live-coding | [6 §26–27, 36](06-go-core-algorithms-interview.md) | [go-livecoding-guide](go-livecoding-guide.md) |
 | Tooling / stdlib tour | [5 §19](05-go-core-testing-arch.md#19-управление-зависимостями-go-modules-и-vendoring), тома 1–4 | [go-tooling-and-stdlib-guide](go-tooling-and-stdlib-guide.md) |
 | JWT / auth | [4 §12.20](04-go-core-backend-web.md#1220-аутентификация-jwt-и-oauth2-в-go) (канон); §12.17 — сравнение с сессиями | — |
@@ -101,6 +102,18 @@
 4. **HTTP/БД:** middleware · pgx pool · транзакции · SQL vs ORM — [том 4](04-go-core-backend-web.md), [БД §7.3](go-database-interview-guide.md#73-orm-в-go-что-это-что-используют-и-когда-писать-чистый-sql).
 5. **Live-coding:** [go-livecoding-guide](go-livecoding-guide.md) (worker pool, fan-in) + [§36](06-go-core-algorithms-interview.md#36-экспресс-подготовка-к-собеседованию-и-поведенческая-секция-star).
 6. **System Design / OS:** [system-design](go-system-design-guide.md), [OS/Linux](go-os-and-linux-interview-guide.md).
+7. **Свой проект вслух:** [трек до собеседования](go-interview-practice-track.md) — `wallet` и `lynks` по коду, залп против выдержанного RPS, порядок разбора аварии, деньги и повтор `POST`.
+
+### Трек до собеседования
+
+Полный маршрут, разбор сервисов и протокол замера — в [go-interview-practice-track.md](go-interview-practice-track.md). Энциклопедию ради оффера целиком не читают.
+
+| Этап | Куда смотреть |
+| :--- | :--- |
+| Скрининг | [cheatsheet](go-core-cheatsheet.md), [secrets](go-secrets-and-traps-guide.md), [§36.1](06-go-core-algorithms-interview.md#361-топ-27-ключевых-вопросов-и-ответов-технического-собеседования) |
+| Лайвкод | [задачи 1, 2, 7, 14, 47](go-livecoding-guide.md) |
+| Базы | [БД §2 и §4](go-database-interview-guide.md#2-acid-транзакции-и-конкурентность), SQL [16, 19, 24–26](sql-livecoding-guide.md) |
+| Система и свой код | [system design §1–2](go-system-design-guide.md#1-фреймворк-прохождения-system-design-интервью-за-45-минут), [wallet и lynks](go-interview-practice-track.md#2-wallet-что-говорить-и-чего-не-говорить) |
 
 > Ссылки на каталоги `lessons/`, сервисы и соседние гайды оформлены относительными путями от `go-documentation/` — они работают в Markdown-превью редактора, на GitHub и в любом клоне репозитория.
 
@@ -499,6 +512,7 @@
 | [go-livecoding-guide.md](go-livecoding-guide.md) | 52 задачи live-coding |
 | [sql-livecoding-guide.md](sql-livecoding-guide.md) | 33 SQL-задачи |
 | [go-system-design-guide.md](go-system-design-guide.md) | System Design для Go (9 кейсов + фреймворк) |
+| [go-interview-practice-track.md](go-interview-practice-track.md) | Трек до собеседования: `wallet`, `lynks`, замер, авария, деньги |
 | [go-design-patterns-guide.md](go-design-patterns-guide.md) | Паттерны GoF / concurrency / highload |
 | [homework-tasks.md](homework-tasks.md) | Задачник Goflex & GoSearch |
 | [course-codebase-guide.md](course-codebase-guide.md) | Дорожная карта курса и кодовой базы |
