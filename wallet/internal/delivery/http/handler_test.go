@@ -30,14 +30,15 @@ func (m *mockService) ProcessOperation(ctx context.Context, req domain.WalletOpe
 		return nil, domain.ErrWalletNotFound
 	}
 
-	if req.OperationType == domain.OperationWithdraw {
+	switch req.OperationType {
+	case domain.OperationWithdraw:
 		if bal.LessThan(req.Amount) {
 			return nil, domain.ErrInsufficientFunds
 		}
 		bal = bal.Sub(req.Amount)
-	} else if req.OperationType == domain.OperationDeposit {
+	case domain.OperationDeposit:
 		bal = bal.Add(req.Amount)
-	} else {
+	default:
 		return nil, domain.ErrInvalidOperation
 	}
 

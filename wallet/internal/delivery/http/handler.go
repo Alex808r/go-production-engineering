@@ -38,9 +38,10 @@ func NewWalletHandler(svc service.WalletService, readinessChecks ...ReadinessChe
 // 1. Ограничение размера тела запроса (1 МБ) через io.LimitReader для защиты от DoS-атак переполнением памяти.
 // 2. Десериализация через кастомный UnmarshalJSON, поддерживающий valletId и walletId.
 // 3. Маппинг доменных ошибок на стандартизированные HTTP-коды:
-//    - 400 Bad Request: недостаток средств, невалидный UUID, неверный тип операции, сумма <= 0.
-//    - 404 Not Found: кошелек не найден.
-//    - 200 OK: операция успешно зафиксирована.
+//   - 400 Bad Request: недостаток средств, невалидный UUID, неверный тип операции, сумма <= 0.
+//   - 404 Not Found: кошелек не найден.
+//   - 200 OK: операция успешно зафиксирована.
+//
 // -----------------------------------------------------------------------------
 func (h *WalletHandler) HandleOperation(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -54,7 +55,7 @@ func (h *WalletHandler) HandleOperation(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, "failed to read request body")
 		return
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 
 	// Парсинг и базовая валидация JSON
 	var req domain.WalletOperationRequest
@@ -148,7 +149,7 @@ func (h *WalletHandler) HandleCreateWallet(w http.ResponseWriter, r *http.Reques
 	}
 
 	var req createReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
 		writeError(w, http.StatusBadRequest, "invalid json: "+err.Error())
 		return
 	}

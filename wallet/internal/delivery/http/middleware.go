@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"time"
@@ -31,16 +32,16 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 // RecoveryMiddleware catches panics and returns 500 error gracefully.
 func RecoveryMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
+		defer func(ctx context.Context) {
 			if rec := recover(); rec != nil {
-				slog.ErrorContext(r.Context(), "panic recovered",
+				slog.ErrorContext(ctx, "panic recovered",
 					slog.Any("panic", rec),
 					slog.String("method", r.Method),
 					slog.String("path", r.URL.Path),
 				)
 				http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
 			}
-		}()
+		}(r.Context())
 		next.ServeHTTP(w, r)
 	})
 }

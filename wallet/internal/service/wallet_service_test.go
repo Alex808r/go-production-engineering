@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -123,7 +124,7 @@ func TestWalletService_ProcessOperation(t *testing.T) {
 		OperationType: domain.OperationWithdraw,
 		Amount:        decimal.NewFromInt(5000),
 	})
-	if err != domain.ErrInsufficientFunds {
+	if !errors.Is(err, domain.ErrInsufficientFunds) {
 		t.Errorf("expected ErrInsufficientFunds, got: %v", err)
 	}
 
@@ -133,7 +134,7 @@ func TestWalletService_ProcessOperation(t *testing.T) {
 		OperationType: domain.OperationDeposit,
 		Amount:        decimal.NewFromInt(100),
 	})
-	if err != domain.ErrWalletNotFound {
+	if !errors.Is(err, domain.ErrWalletNotFound) {
 		t.Errorf("expected ErrWalletNotFound, got: %v", err)
 	}
 
@@ -163,7 +164,7 @@ func TestWalletService_ProcessOperation(t *testing.T) {
 		Amount:         decimal.NewFromInt(999),
 		IdempotencyKey: "idem-key-1",
 	})
-	if err != domain.ErrIdempotencyKeyConflict {
+	if !errors.Is(err, domain.ErrIdempotencyKeyConflict) {
 		t.Errorf("expected ErrIdempotencyKeyConflict, got: %v", err)
 	}
 }
@@ -186,7 +187,7 @@ func TestWalletService_GetBalance(t *testing.T) {
 
 	// Not found
 	_, err = svc.GetBalance(ctx, uuid.New())
-	if err != domain.ErrWalletNotFound {
+	if !errors.Is(err, domain.ErrWalletNotFound) {
 		t.Errorf("expected ErrWalletNotFound, got: %v", err)
 	}
 }

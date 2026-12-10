@@ -219,7 +219,18 @@ func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta deci
 	if err != nil {
 		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// Если передан Idempotency-Key, проверяем, не выполнялась ли операция ранее
+	if idempotencyKey != "" {
+		existing, found, err := queryIdempotencyKey(ctx, tx, idempotencyKey, id, opType, delta.Abs())
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			return existing, nil
+		}
+	}
 
 	// Если передан Idempotency-Key, проверяем, не выполнялась ли операция ранее
 	if idempotencyKey != "" {
