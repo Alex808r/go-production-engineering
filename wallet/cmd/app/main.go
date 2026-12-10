@@ -74,7 +74,7 @@ func run() error {
 	// 3. Автоматические миграции базы данных:
 	// Проверяет наличие таблиц wallets, wallet_transactions и wallet_operation_keys.
 	// --------------------------------------------------------------------------
-	if err := repo.AutoMigrate(context.Background()); err != nil {
+	if err = repo.AutoMigrate(context.Background()); err != nil {
 		return err
 	}
 	slog.Info("database schema checked and migrations applied")
@@ -111,8 +111,8 @@ func run() error {
 	serverErrors := make(chan error, 1)
 	go func() {
 		slog.Info("wallet HTTP server listening", slog.String("addr", server.Addr))
-		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			serverErrors <- err
+		if serveErr := server.ListenAndServe(); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+			serverErrors <- serveErr
 		}
 	}()
 
@@ -125,18 +125,18 @@ func run() error {
 	defer signal.Stop(shutdown)
 
 	select {
-	case err := <-serverErrors:
-		return err
+	case srvErr := <-serverErrors:
+		return srvErr
 	case sig := <-shutdown:
 		slog.Info("received signal, initiating graceful shutdown", slog.String("signal", sig.String()))
 
 		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cfg.ServerShutdownTimeout)
 		defer shutdownCancel()
 
-		if err := server.Shutdown(shutdownCtx); err != nil {
-			slog.Error("graceful shutdown failed, forcing close", slog.Any("error", err))
+		if shutdownErr := server.Shutdown(shutdownCtx); shutdownErr != nil {
+			slog.Error("graceful shutdown failed, forcing close", slog.Any("error", shutdownErr))
 			_ = server.Close()
-			return err
+			return shutdownErr
 		}
 		slog.Info("server stopped cleanly")
 		return nil
