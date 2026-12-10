@@ -1,3 +1,4 @@
+// Package postgres implements the PostgreSQL wallet repository using pgxpool.
 package postgres
 
 import (

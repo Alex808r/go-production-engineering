@@ -24,7 +24,7 @@ func newMockService() *mockService {
 	}
 }
 
-func (m *mockService) ProcessOperation(ctx context.Context, req domain.WalletOperationRequest) (*domain.WalletResponse, error) {
+func (m *mockService) ProcessOperation(_ context.Context, req domain.WalletOperationRequest) (*domain.WalletResponse, error) {
 	bal, ok := m.wallets[req.WalletID]
 	if !ok {
 		return nil, domain.ErrWalletNotFound
@@ -49,7 +49,7 @@ func (m *mockService) ProcessOperation(ctx context.Context, req domain.WalletOpe
 	}, nil
 }
 
-func (m *mockService) GetBalance(ctx context.Context, walletID uuid.UUID) (*domain.WalletResponse, error) {
+func (m *mockService) GetBalance(_ context.Context, walletID uuid.UUID) (*domain.WalletResponse, error) {
 	bal, ok := m.wallets[walletID]
 	if !ok {
 		return nil, domain.ErrWalletNotFound
@@ -60,7 +60,7 @@ func (m *mockService) GetBalance(ctx context.Context, walletID uuid.UUID) (*doma
 	}, nil
 }
 
-func (m *mockService) CreateWallet(ctx context.Context, walletID uuid.UUID, initialBalance decimal.Decimal) (*domain.WalletResponse, error) {
+func (m *mockService) CreateWallet(_ context.Context, walletID uuid.UUID, initialBalance decimal.Decimal) (*domain.WalletResponse, error) {
 	m.wallets[walletID] = initialBalance
 	return &domain.WalletResponse{
 		WalletID: walletID,
@@ -233,7 +233,7 @@ func TestHandler_HealthAndReady(t *testing.T) {
 	}
 
 	// 2. Readiness failure returns 503 Service Unavailable
-	failingHandler := NewWalletHandler(svc, func(ctx context.Context) error {
+	failingHandler := NewWalletHandler(svc, func(_ context.Context) error {
 		return errors.New("postgres unreachable")
 	})
 	failingRouter := NewRouter(failingHandler)

@@ -1,3 +1,4 @@
+// Package service implements wallet business use cases and per-key locking orchestration.
 package service
 
 import (

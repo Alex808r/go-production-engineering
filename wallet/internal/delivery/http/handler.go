@@ -1,3 +1,4 @@
+// Package http implements REST handlers, routing, and HTTP middleware for the wallet service.
 package http
 
 import (

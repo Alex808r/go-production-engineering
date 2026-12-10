@@ -1,3 +1,4 @@
+// Package config loads wallet service configuration from env files and environment variables.
 package config
 
 import (
