@@ -59,7 +59,7 @@ func (h *WalletHandler) HandleOperation(w http.ResponseWriter, r *http.Request) 
 
 	// Парсинг и базовая валидация JSON
 	var req domain.WalletOperationRequest
-	if err := json.Unmarshal(body, &req); err != nil {
+	if err = json.Unmarshal(body, &req); err != nil {
 		if errors.Is(err, domain.ErrInvalidWalletID) ||
 			errors.Is(err, domain.ErrInvalidOperation) ||
 			errors.Is(err, domain.ErrInvalidAmount) {
