@@ -232,6 +232,17 @@ func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta deci
 		}
 	}
 
+	// Если передан Idempotency-Key, проверяем, не выполнялась ли операция ранее
+	if idempotencyKey != "" {
+		existing, found, err := queryIdempotencyKey(ctx, tx, idempotencyKey, id, opType, delta.Abs())
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			return existing, nil
+		}
+	}
+
 	// --------------------------------------------------------------------------
 	// АТОМАРНЫЙ SQL-ЗАПРОС:
 	// 1. SET balance = balance + $1 — изменяет баланс (+ для DEPOSIT, - для WITHDRAW).
