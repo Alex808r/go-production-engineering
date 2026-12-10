@@ -1,3 +1,4 @@
+// Package main is the entrypoint for the wallet HTTP service.
 package main
 
 import (
