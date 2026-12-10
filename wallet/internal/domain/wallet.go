@@ -62,11 +62,12 @@ func (r *WalletOperationRequest) UnmarshalJSON(data []byte) error {
 	}
 
 	// Проверяем оба варианта имени поля
-	if raw.WalletID != nil {
+	switch {
+	case raw.WalletID != nil:
 		r.WalletID = *raw.WalletID
-	} else if raw.ValletID != nil {
+	case raw.ValletID != nil:
 		r.WalletID = *raw.ValletID
-	} else {
+	default:
 		return ErrInvalidWalletID
 	}
 
