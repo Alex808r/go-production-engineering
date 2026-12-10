@@ -1,3 +1,4 @@
+// Package sync provides striped per-key mutual exclusion for high-concurrency wallet operations.
 package sync
 
 import (

@@ -1,3 +1,4 @@
+// Package domain defines core wallet entities, request/response models, and domain errors.
 package domain
 
 import "errors"

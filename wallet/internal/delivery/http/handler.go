@@ -178,7 +178,7 @@ func (h *WalletHandler) HandleCreateWallet(w http.ResponseWriter, r *http.Reques
 }
 
 // HandleHealth возвращает статус живучести процесса (liveness probe) для Docker / Kubernetes.
-func (h *WalletHandler) HandleHealth(w http.ResponseWriter, r *http.Request) {
+func (h *WalletHandler) HandleHealth(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 

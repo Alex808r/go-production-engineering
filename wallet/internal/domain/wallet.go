@@ -13,6 +13,7 @@ import (
 // OperationType задает допустимые типы финансовых транзакций.
 type OperationType string
 
+// Допустимые типы операций над кошельком.
 const (
 	OperationDeposit  OperationType = "DEPOSIT"  // Операция пополнения баланса
 	OperationWithdraw OperationType = "WITHDRAW" // Операция списания средств

@@ -31,7 +31,7 @@ func newMockRepo() *mockWalletRepo {
 	}
 }
 
-func (m *mockWalletRepo) GetByID(ctx context.Context, id uuid.UUID) (*domain.Wallet, error) {
+func (m *mockWalletRepo) GetByID(_ context.Context, id uuid.UUID) (*domain.Wallet, error) {
 	w, ok := m.wallets[id]
 	if !ok {
 		return nil, domain.ErrWalletNotFound
@@ -39,7 +39,7 @@ func (m *mockWalletRepo) GetByID(ctx context.Context, id uuid.UUID) (*domain.Wal
 	return &domain.Wallet{ID: w.ID, Balance: w.Balance}, nil
 }
 
-func (m *mockWalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType, idempotencyKey string) (*domain.Wallet, error) {
+func (m *mockWalletRepo) UpdateBalance(_ context.Context, id uuid.UUID, delta decimal.Decimal, opType domain.OperationType, idempotencyKey string) (*domain.Wallet, error) {
 	if idempotencyKey != "" {
 		if rec, exists := m.keys[idempotencyKey]; exists {
 			if rec.walletID != id || rec.opType != opType || !rec.amount.Equal(delta.Abs()) {
@@ -72,7 +72,7 @@ func (m *mockWalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta 
 	return &domain.Wallet{ID: w.ID, Balance: w.Balance}, nil
 }
 
-func (m *mockWalletRepo) Create(ctx context.Context, id uuid.UUID, initialBalance decimal.Decimal) (*domain.Wallet, error) {
+func (m *mockWalletRepo) Create(_ context.Context, id uuid.UUID, initialBalance decimal.Decimal) (*domain.Wallet, error) {
 	w := &domain.Wallet{
 		ID:        id,
 		Balance:   initialBalance,
