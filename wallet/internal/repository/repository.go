@@ -1,3 +1,4 @@
+// Package repository defines persistence contracts for wallet storage.
 package repository
 
 import (

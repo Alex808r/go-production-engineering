@@ -32,7 +32,7 @@ func TestKeyLocker_SerializesSameKey(t *testing.T) {
 	}
 }
 
-func TestKeyLocker_DifferentKeysRunConcurrently(t *testing.T) {
+func TestKeyLocker_DifferentKeysRunConcurrently(_ *testing.T) {
 	kl := NewKeyLocker(4096)
 	id1 := uuid.MustParse("00000000-0000-0000-0000-000000000001")
 	id2 := uuid.MustParse("ffffffff-ffff-ffff-ffff-ffffffffffff")

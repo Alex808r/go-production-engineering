@@ -13,6 +13,7 @@ import (
 // OperationType задает допустимые типы финансовых транзакций.
 type OperationType string
 
+// Допустимые типы операций над кошельком.
 const (
 	OperationDeposit  OperationType = "DEPOSIT"  // Операция пополнения баланса
 	OperationWithdraw OperationType = "WITHDRAW" // Операция списания средств
@@ -25,10 +26,10 @@ const (
 // десятичные дроби (например, 0.1 + 0.2 != 0.3), что в банках приводит к потерям денег.
 // -----------------------------------------------------------------------------
 type Wallet struct {
-	ID        uuid.UUID       `json:"walletId"`
-	Balance   decimal.Decimal `json:"balance"`
 	CreatedAt time.Time       `json:"createdAt,omitempty"`
 	UpdatedAt time.Time       `json:"updatedAt,omitempty"`
+	Balance   decimal.Decimal `json:"balance"`
+	ID        uuid.UUID       `json:"walletId"`
 }
 
 // WalletOperationRequest структура входящего запроса на изменение баланса.
@@ -52,8 +53,8 @@ func (r *WalletOperationRequest) UnmarshalJSON(data []byte) error {
 	type rawRequest struct {
 		WalletID      *uuid.UUID       `json:"walletId"`
 		ValletID      *uuid.UUID       `json:"valletId"` // поддержка опечатки из текста ТЗ
-		OperationType string           `json:"operationType"`
 		Amount        *decimal.Decimal `json:"amount"`
+		OperationType string           `json:"operationType"`
 	}
 
 	var raw rawRequest
@@ -98,6 +99,6 @@ func (r *WalletOperationRequest) UnmarshalJSON(data []byte) error {
 
 // WalletResponse представляет формат ответа API с балансом кошелька.
 type WalletResponse struct {
-	WalletID uuid.UUID       `json:"walletId"`
 	Balance  decimal.Decimal `json:"balance"`
+	WalletID uuid.UUID       `json:"walletId"`
 }

@@ -152,10 +152,10 @@ func TestConcurrency_1000_RPS_SingleWallet(t *testing.T) {
 
 			<-startBarrier // Блокировка до общего залпа
 
-			resp, err := client.Post(ts.URL+"/api/v1/wallet", "application/json", bytes.NewReader(bodyBytes))
-			if err != nil {
+			resp, postErr := client.Post(ts.URL+"/api/v1/wallet", "application/json", bytes.NewReader(bodyBytes))
+			if postErr != nil {
 				atomic.AddInt64(&error500Count, 1)
-				t.Logf("client error: %v", err)
+				t.Logf("client error: %v", postErr)
 				return
 			}
 			defer resp.Body.Close()
@@ -266,8 +266,8 @@ func TestConcurrency_WithdrawExceedingBalance(t *testing.T) {
 			bodyBytes, _ := json.Marshal(payload)
 			<-startBarrier
 
-			resp, err := client.Post(ts.URL+"/api/v1/wallet", "application/json", bytes.NewReader(bodyBytes))
-			if err != nil {
+			resp, postErr := client.Post(ts.URL+"/api/v1/wallet", "application/json", bytes.NewReader(bodyBytes))
+			if postErr != nil {
 				atomic.AddInt64(&error500Count, 1)
 				return
 			}

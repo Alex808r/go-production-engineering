@@ -1,3 +1,4 @@
+// Package postgres implements the PostgreSQL wallet repository using pgxpool.
 package postgres
 
 import (
@@ -196,6 +197,7 @@ func (r *WalletRepo) UpdateBalance(ctx context.Context, id uuid.UUID, delta deci
 			lastErr = err
 			// Exponential Backoff с добавлением случайного джиттера (0..2 мс)
 			// для предотвращения эффекта "толпы" (thundering herd)
+			//nolint:gosec // G404: non-cryptographic jitter for retry backoff
 			sleepTime := time.Duration(1<<attempt)*time.Millisecond + time.Duration(rand.IntN(3))*time.Millisecond
 			select {
 			case <-time.After(sleepTime):
@@ -223,20 +225,9 @@ func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta deci
 
 	// Если передан Idempotency-Key, проверяем, не выполнялась ли операция ранее
 	if idempotencyKey != "" {
-		existing, found, err := queryIdempotencyKey(ctx, tx, idempotencyKey, id, opType, delta.Abs())
-		if err != nil {
-			return nil, err
-		}
-		if found {
-			return existing, nil
-		}
-	}
-
-	// Если передан Idempotency-Key, проверяем, не выполнялась ли операция ранее
-	if idempotencyKey != "" {
-		existing, found, err := queryIdempotencyKey(ctx, tx, idempotencyKey, id, opType, delta.Abs())
-		if err != nil {
-			return nil, err
+		existing, found, keyErr := queryIdempotencyKey(ctx, tx, idempotencyKey, id, opType, delta.Abs())
+		if keyErr != nil {
+			return nil, keyErr
 		}
 		if found {
 			return existing, nil
@@ -280,7 +271,7 @@ func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta deci
 		INSERT INTO wallet_transactions (wallet_id, operation_type, amount, balance_after, created_at)
 		VALUES ($1, $2, $3, $4, NOW())
 	`
-	if _, err := tx.Exec(ctx, insertAuditQuery, id, string(opType), delta.Abs(), w.Balance); err != nil {
+	if _, err = tx.Exec(ctx, insertAuditQuery, id, string(opType), delta.Abs(), w.Balance); err != nil {
 		return nil, fmt.Errorf("failed to insert audit transaction: %w", err)
 	}
 
@@ -290,13 +281,13 @@ func (r *WalletRepo) executeUpdate(ctx context.Context, id uuid.UUID, delta deci
 			INSERT INTO wallet_operation_keys (idempotency_key, wallet_id, operation_type, amount, balance_after, created_at)
 			VALUES ($1, $2, $3, $4, $5, NOW())
 		`
-		if _, err := tx.Exec(ctx, insertKeyQuery, idempotencyKey, id, string(opType), delta.Abs(), w.Balance); err != nil {
+		if _, err = tx.Exec(ctx, insertKeyQuery, idempotencyKey, id, string(opType), delta.Abs(), w.Balance); err != nil {
 			return nil, fmt.Errorf("failed to insert idempotency key: %w", err)
 		}
 	}
 
 	// Фиксация транзакции
-	if err := tx.Commit(ctx); err != nil {
+	if err = tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 

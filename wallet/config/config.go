@@ -1,3 +1,4 @@
+// Package config loads wallet service configuration from env files and environment variables.
 package config
 
 import (
@@ -82,6 +83,7 @@ func (c *Config) DSN() string {
 }
 
 func loadEnvFile(path string) error {
+	//nolint:gosec // G304: config file path is supplied by application startup
 	file, err := os.Open(path)
 	if err != nil {
 		return err

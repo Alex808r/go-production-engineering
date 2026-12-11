@@ -1,3 +1,4 @@
+// Package http implements REST handlers, routing, and HTTP middleware for the wallet service.
 package http
 
 import (
@@ -59,7 +60,7 @@ func (h *WalletHandler) HandleOperation(w http.ResponseWriter, r *http.Request) 
 
 	// Парсинг и базовая валидация JSON
 	var req domain.WalletOperationRequest
-	if err := json.Unmarshal(body, &req); err != nil {
+	if err = json.Unmarshal(body, &req); err != nil {
 		if errors.Is(err, domain.ErrInvalidWalletID) ||
 			errors.Is(err, domain.ErrInvalidOperation) ||
 			errors.Is(err, domain.ErrInvalidAmount) {
@@ -178,7 +179,7 @@ func (h *WalletHandler) HandleCreateWallet(w http.ResponseWriter, r *http.Reques
 }
 
 // HandleHealth возвращает статус живучести процесса (liveness probe) для Docker / Kubernetes.
-func (h *WalletHandler) HandleHealth(w http.ResponseWriter, r *http.Request) {
+func (h *WalletHandler) HandleHealth(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
