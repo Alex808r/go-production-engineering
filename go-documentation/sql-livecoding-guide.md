@@ -1,4 +1,4 @@
-# 🗄️ Задачник по Live SQL (Топ-33 практических задач с собеседований: Junior, Middle, Senior)
+# 🗄️ Задачник по Live SQL (Топ-35 практических задач с собеседований: Junior, Middle, Senior)
 
 Практическое руководство для подготовки к написанию SQL-запросов в реальном времени (Live SQL Coding) на позиции Junior, Middle и Senior Backend Go Developer.
 
@@ -13,7 +13,7 @@
 > 📚 **Связанные материалы и практический код:**  
 > - 📖 **[README.md (Главное оглавление базы знаний по Go)](README.md)** — язык Go, память и рантайм; краткая справка — [go-core-cheatsheet.md](go-core-cheatsheet.md).  
 > - 🗄️ **[go-database-interview-guide.md (Гайд по Базам Данных)](go-database-interview-guide.md)** — PostgreSQL, `pgxpool`, ACID, MVCC, индексы, EXPLAIN ANALYZE и 30 вопросов.  
-> - 💻 **[go-livecoding-guide.md (Live-Coding на Go)](go-livecoding-guide.md)** — 52 задачи по многопоточности, структурам данных и алгоритмам в Go (Junior, Middle, Senior).  
+> - 💻 **[go-livecoding-guide.md (Live-Coding на Go)](go-livecoding-guide.md)** — 54 задачи по многопоточности, структурам данных и алгоритмам в Go (Junior, Middle, Senior).  
 > - 🐧 **[go-os-and-linux-interview-guide.md (Гайд по ОС, Ядру Linux и Сетям)](go-os-and-linux-interview-guide.md)** — виртуальная память, сисколы, futex, файловые дескрипторы, OOM, процессы vs потоки, HTTP, балансировка и прокси.  
 > - 🏛️ **[go-system-design-guide.md (System Design для Go)](go-system-design-guide.md)** — 4-шаговый фреймворк, расчеты и 4 кейса архитектуры.  
 > - 🎯 **[homework-tasks.md (Практический задачник Goflex)](homework-tasks.md)** — постановка и разбор всех 32 домашних заданий.  
@@ -66,6 +66,8 @@
    - [Задача 31: Покупки до блокировки пользователя и фильтрация сумм (Ozon Screening: Purchases & Ban List)](#задача-31-покупки-до-блокировки-пользователя-и-фильтрация-сумм-ozon-screening-purchases--ban-list)
    - [Задача 32: Моделирование архитектуры чатов и сообщений (Ozon RDBMS: Chats & Messages)](#задача-32-моделирование-архитектуры-чатов-и-сообщений-ozon-rdbms-chats--messages)
    - [Задача 33: Моделирование каталога библиотеки (Ozon RDBMS: Library Catalog)](#задача-33-моделирование-каталога-библиотеки-ozon-rdbms-library-catalog)
+   - [Задача 34: Корзины и клиенты (customers & carts) — Топ-10, COALESCE/NULLS LAST, Orphaned Rows, запятая в FROM и string_agg](#задача-34-корзины-и-клиенты-customers--carts--топ-10-coalescenulls-last-orphaned-rows-запятая-в-from-и-string_agg)
+   - [Задача 35: Конкурентное списание баланса (Code Review SQL/Go) — Race Condition, float64, FOR UPDATE и Атомарный UPDATE](#задача-35-конкурентное-списание-баланса-code-review-sqlgo--race-condition-float64-for-update-и-атомарный-update)
 
 ---
 
@@ -1742,5 +1744,182 @@ GROUP BY a.id, a.name
 ORDER BY books_on_hands DESC
 LIMIT 3;
 ```
+
+---
+
+### Задача 34: Корзины и клиенты (customers & carts) — Топ-10, COALESCE/NULLS LAST, Orphaned Rows, запятая в FROM и string_agg
+
+**Схема БД:**
+```sql
+CREATE TABLE customers (
+    id    BIGINT PRIMARY KEY,
+    email TEXT NOT NULL
+);
+
+CREATE TABLE carts (
+    id          BIGINT PRIMARY KEY,
+    customer_id BIGINT,
+    sku         TEXT NOT NULL,
+    amount      INT NOT NULL
+);
+```
+
+#### Подзадача 1. Вывести пользователей с элементами их корзин и ловушка `FROM a, b`
+```sql
+-- Только пользователи, у которых есть хотя бы 1 товар в корзине:
+SELECT c.id, c.email, ca.sku, ca.amount
+FROM customers c
+INNER JOIN carts ca ON ca.customer_id = c.id;
+
+-- ВСЕ пользователи (включая тех, у кого корзина пуста):
+SELECT c.id, c.email, ca.sku, ca.amount
+FROM customers c
+LEFT JOIN carts ca ON ca.customer_id = c.id;
+```
+- **Каверзный вопрос про старый синтаксис через запятую:**
+  - `SELECT * FROM customers, carts WHERE customers.id = carts.customer_id;` — это эквивалент **`INNER JOIN`**.
+  - Если `WHERE` убрать (`SELECT * FROM customers, carts;`), это **`CROSS JOIN`** (декартово произведение $N \times M$ строк).
+
+#### Подзадача 2. Найти «битые» записи в `carts` без пользователя (Orphaned Rows)
+- **Ловушка:** проверять только `WHERE ca.customer_id IS NULL` недостаточно — если внешнего ключа (`FOREIGN KEY`) нет, в `carts` может оказаться несуществующий `customer_id = 999`.
+```sql
+-- Надёжный Anti-Join: находит и NULL, и «осиротевшие» ID без пары в customers
+SELECT ca.*
+FROM carts ca
+LEFT JOIN customers c ON ca.customer_id = c.id
+WHERE c.id IS NULL;
+
+-- Эквивалент через NOT EXISTS (также устойчив к NULL, в отличие от NOT IN):
+SELECT ca.*
+FROM carts ca
+WHERE NOT EXISTS (
+    SELECT 1 FROM customers c WHERE c.id = ca.customer_id
+);
+```
+
+#### Подзадача 3. Топ-10 клиентов по сумме товаров (с пустыми корзинами, tie-breaker и `HAVING > 100`)
+- **Ловушка PostgreSQL (`NULLS FIRST` при `DESC`):** если просто написать `LEFT JOIN carts` + `ORDER BY SUM(ca.amount) DESC`, то у клиентов с пустой корзиной `SUM(ca.amount)` вернёт `NULL`, а в PostgreSQL при сортировке `DESC` значения **`NULL` идут первыми (`NULLS FIRST` по умолчанию)**! Клиенты без покупок вытеснят реальный топ-10.
+- **При равенстве сумм (`tie-breaker`):** порядок строк в SQL без явного вторичного поля в `ORDER BY` **недетерминирован** (зависит от физического плана и сканирования), поэтому для стабильной пагинации и тестов добавляют `, c.id ASC`.
+
+```sql
+-- Топ-10 среди ВСЕХ клиентов (включая пустые корзины, без искажения из-за NULL):
+SELECT
+    c.id,
+    c.email,
+    COALESCE(SUM(ca.amount), 0) AS total_items
+FROM customers c
+LEFT JOIN carts ca ON ca.customer_id = c.id
+GROUP BY c.id, c.email
+ORDER BY total_items DESC, c.id ASC
+LIMIT 10;
+-- Альтернатива без COALESCE: ORDER BY SUM(ca.amount) DESC NULLS LAST, c.id ASC
+
+-- Вариант: только клиенты, у которых суммарно больше 100 товаров (фильтр агрегата → HAVING):
+SELECT
+    c.id,
+    c.email,
+    SUM(ca.amount) AS total_items
+FROM customers c
+JOIN carts ca ON ca.customer_id = c.id
+GROUP BY c.id, c.email
+HAVING SUM(ca.amount) > 100
+ORDER BY total_items DESC, c.id ASC
+LIMIT 10;
+```
+- *Почему `HAVING`, а не `WHERE`?* `WHERE` фильтрует отдельные строки *до* группировки (проверило бы одну позицию корзины), а `HAVING` фильтрует уже сгруппированные агрегаты `SUM(ca.amount)` *после* `GROUP BY`.
+
+#### Подзадача 4. Вывести список SKU каждого пользователя в той же строке
+```sql
+SELECT
+    c.id,
+    c.email,
+    COALESCE(SUM(ca.amount), 0) AS total_items,
+    COALESCE(string_agg(DISTINCT ca.sku, ', ' ORDER BY ca.sku), '') AS skus_csv,
+    COALESCE(array_agg(DISTINCT ca.sku) FILTER (WHERE ca.sku IS NOT NULL), '{}') AS skus_array
+FROM customers c
+LEFT JOIN carts ca ON ca.customer_id = c.id
+GROUP BY c.id, c.email
+ORDER BY total_items DESC, c.id ASC
+LIMIT 10;
+```
+*(Для JSON-ответа из базы также применяют `json_agg(ca.sku) FILTER (WHERE ca.sku IS NOT NULL)`.)*
+
+---
+
+### Задача 35: Конкурентное списание баланса (Code Review SQL/Go) — Race Condition, float64, FOR UPDATE и Атомарный UPDATE
+
+**Условие:** Найдите все проблемы в приведённой функции списания денег в банковском сервисе (работает несколько инстансов приложения над одной PostgreSQL) и предложите безопасные варианты исправления.
+
+```go
+// Псевдокод с багами:
+func Withdraw(userID int64, amount float64) {
+    balance := db.Query("SELECT balance FROM users WHERE id = $1", userID)
+    if balance - amount >= 0 {
+        db.Exec("UPDATE users SET balance = balance - $1", amount)
+    }
+}
+```
+
+#### Какие 4 проблемы нужно назвать на собеседовании:
+1. **Race Condition (TOCTOU) и уход баланса в минус:** два параллельных запроса по `50` при балансе `60` оба прочитают `balance = 60`, оба пройдут проверку `60 - 50 >= 0` и оба спишут по `50` → итоговый баланс `-40`. (При схеме `SET balance = new_balance` возникает ещё и Lost Update.)
+2. **Деньги в `float64`:** двоичная арифметика с плавающей точкой неточна (`0.1 + 0.2 != 0.3`), возможны ошибки округления. Нужно хранить минимальные единицы (`amount_cents BIGINT` / `int64`) либо точный десятичный тип (`NUMERIC(18, 2)` в SQL + `decimal.Decimal` в Go).
+3. **Забытое условие `WHERE id = $2` в `UPDATE`:** запрос спишет `amount` со **всех** пользователей в таблице `users`!
+4. **Отсутствие страховки на уровне схемы БД:** на колонке нет ограничения `CHECK (balance >= 0)` и не возвращается ошибка / новый баланс при недостатке средств.
+
+#### Почему не спасёт `sync.Mutex` или простая транзакция `READ COMMITTED`?
+- `sync.Mutex` в памяти Go работает только внутри **одного процесса** — при 2+ подах в Kubernetes гонка между инстансами останется.
+- Обычная транзакция `BEGIN` → `SELECT` → `if` → `UPDATE` → `COMMIT` на уровне изоляции по умолчанию в PostgreSQL (**`READ COMMITTED`**) тоже уязвима: оба `SELECT` увидят закоммиченный снимок `60` до того, как одна из транзакций обновит строку.
+
+#### 3 рабочих решения в PostgreSQL
+
+**Вариант 1. Пессимистическая блокировка (`SELECT ... FOR UPDATE` на `READ COMMITTED`):**
+```sql
+BEGIN;
+SELECT balance FROM users WHERE id = $1 FOR UPDATE;
+-- Проверяем в приложении (или в SQL), что balance >= amount
+UPDATE users SET balance = balance - $1 WHERE id = $2;
+COMMIT;
+```
+Вторая транзакция заблокируется прямо на `SELECT ... FOR UPDATE` до коммита или отката первой и затем прочитает уже обновлённый баланс.
+
+**Вариант 2. Уровень изоляции `REPEATABLE READ` (с обязательным retry):**
+```sql
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+SELECT balance FROM users WHERE id = $1;
+UPDATE users SET balance = balance - $1 WHERE id = $2;
+COMMIT;
+```
+В PostgreSQL `REPEATABLE READ` реализован через **Snapshot Isolation**: при попытке второй транзакции обновить ту же строку, которую уже изменила и закоммитила первая, PostgreSQL прервёт вторую транзакцию с ошибкой **`SQLSTATE 40001` (`could not serialize access due to concurrent update`)**. Код приложения обязан делать retry при `40001`.
+
+**Вариант 3 (эталонный для Highload — 1 SQL-запрос, 1 сетевой RTT):**
+```sql
+UPDATE users
+SET balance = balance - $1
+WHERE id = $2 AND balance >= $1
+RETURNING balance;
+```
+- **Почему это безопасно даже на дефолтном `READ COMMITTED`:** в PostgreSQL при изменении уже заблокированной строки вторая транзакция ждёт завершения первой, а затем через механизм **`EvalPlanQual` (EPQ)** заново проверяет условие `WHERE id = $2 AND balance >= $1` на **новой закоммиченной версии строки**. Если после первого списания денег уже не хватает, второй `UPDATE` обновит 0 строк (`pgx.ErrNoRows`), а отрицательный баланс невозможен (дополнительно страхует `CHECK (balance >= 0)` в DDL). Именно этот подход реализован в продакшн-модуле [`wallet/`](../wallet/internal/repository/postgres/wallet_repo.go).
+
+#### Бонус с собеседования: перевод между двумя счетами `Transfer(fromID, toID, amount)` и встречный Deadlock
+
+Когда на ревью дают функцию перевода денег между двумя счетами внутри транзакции:
+1. **Базовый чек-лист:**
+   - обязательный `defer func() { _ = tx.Rollback(ctx) }()` сразу после `Begin(ctx)`;
+   - валидация на входе: `fromID != toID` и `amount > 0`;
+   - проверка ошибок на каждом `tx.Exec` / `tx.QueryRow` и `tx.Commit(ctx)`;
+   - проверка, что на счёте отправителя достаточно средств (списание с `WHERE id = $1 AND balance >= $2` или через `FOR UPDATE`).
+2. **Встречный Deadlock (`A → B` и `B → A`):**
+   - Транзакция 1 переводит `A → B` и блокирует строку `A`. Одновременно Транзакция 2 переводит `B → A` и блокирует строку `B`. Затем TX1 ждёт `B`, а TX2 ждёт `A` → PostgreSQL детектирует цикл ожидания и прерывает одну из транзакций с ошибкой **`SQLSTATE 40P01` (`deadlock detected`)**.
+3. **Решение — упорядочивание блокировок (Lock Ordering):**
+   - Всегда захватывать блокировки в едином каноническом порядке (например, по возрастанию ID): `firstID, secondID := min(fromID, toID), max(fromID, toID)`.
+   ```sql
+   -- Захватываем обе строки за 1 запрос в детерминированном порядке id:
+   SELECT id, balance
+   FROM users
+   WHERE id IN ($1, $2)
+   ORDER BY id ASC
+   FOR UPDATE;
+   ```
+   При таком порядке TX1 и TX2 обе сначала попытаются заблокировать строку с меньшим `id` — цикл ожидания и deadlock исключены.
 
 

@@ -1,4 +1,4 @@
-# 💻 Задачник по Live-Coding на Go (Топ-52 задачи с реальных собеседований: Junior, Middle, Senior)
+# 💻 Задачник по Live-Coding на Go (Топ-54 задачи с реальных собеседований: Junior, Middle, Senior)
 
 Практическое руководство для подготовки к секции живого программирования (Live-Coding / Coding Interview) на позиции Junior, Middle и Senior Go Developer.
 
@@ -15,7 +15,7 @@
 > - 📖 **[README.md (Главное оглавление базы знаний по Go)](README.md)** — теория языка, память, рантайм GMP, GC и архитектура; краткая справка — [go-core-cheatsheet.md](go-core-cheatsheet.md).
 > - 📖 **Теория тем:** [Том 3: Конкурентность и каналы](03-go-core-concurrency.md) | [Том 6: Алгоритмы и структуры данных](06-go-core-algorithms-interview.md).
 > - 🗄️ **[go-database-interview-guide.md (Гайд по Базам Данных)](go-database-interview-guide.md)** — PostgreSQL, `pgxpool`, транзакции, индексы и Redis.
-> - 🗄️ **[sql-livecoding-guide.md (Live SQL Задачник: 29 задач)](sql-livecoding-guide.md)** — 29 практических задач на SQL-запросы, JOINs, EXPLAIN ANALYZE, Consecutive Seats и оконные функции.
+> - 🗄️ **[sql-livecoding-guide.md (Live SQL Задачник: 35 задач)](sql-livecoding-guide.md)** — 35 практических задач на SQL-запросы, JOINs, EXPLAIN ANALYZE, Consecutive Seats и оконные функции.
 > - 🏛️ **[go-system-design-guide.md (System Design для Go)](go-system-design-guide.md)** — 4-шаговый фреймворк, расчеты и 4 кейса архитектуры.
 > - 🎯 **[homework-tasks.md (Практический задачник Goflex)](homework-tasks.md)** — постановка и разбор всех 32 домашних заданий.
 > - 🗺️ **[course-codebase-guide.md (Путеводитель по кодовой базе)](course-codebase-guide.md)** — сквозная карта курса, лекционные примеры (00–22), проекты GoSearch, Lynks и Wallet (1000+ RPS), ДЗ (homework-02–20).
@@ -84,6 +84,8 @@
    - [Задача 50: Генерация N уникальных случайных чисел (uniqRandn)](#задача-50-генерация-n-уникальных-случайных-чисел-uniqrandn)
    - [Задача 51: Перебор паролей по хэшу MD5 (RecoverPassword)](#задача-51-перебор-паролей-по-хэшу-md5-recoverpassword)
    - [Задача 52: Ревью кода: In-Memory кэш с багами синхронизации и гонками](#задача-52-ревью-кода-in-memory-кэш-с-багами-синхронизации-и-гонками)
+   - [Задача 53: Рефакторинг параллельного опроса URL (time.Sleep → WaitGroup → Worker Pool → Fail-Fast через errgroup.WithContext)](#задача-53-рефакторинг-параллельного-опроса-url-timesleep--waitgroup--worker-pool--fail-fast-через-errgroupwithcontext)
+   - [Задача 54: Блиц-ревью 3 классических сниппетов Go-интервью (Slice append, Concurrent map, close(ch) из читателя)](#задача-54-блиц-ревью-3-классических-сниппетов-go-интервью-slice-append-concurrent-map-closech-из-читателя)
 7. [Стратегия Live-Coding и Топ-10 каверзных вопросов с подвохом](#7-стратегия-live-coding-и-топ-10-каверзных-вопросов-с-подвохом)
    - [7.1. Пошаговый 5-шаговый фреймворк поведения на лайвкодинге](#71-пошаговый-5-шаговый-фреймворк-поведения-на-лайвкодинге)
    - [7.2. Шаблон табличных тестов (Table-Driven Tests) прямо на интервью](#72-шаблон-табличных-тестов-table-driven-tests-прямо-на-интервью)
@@ -4084,6 +4086,207 @@ func TestSafeCache_Concurrency(t *testing.T) {
   - `Get`: Time $O(1)$ в среднем, параллельное неблокирующее чтение между читателями.
   - `Set`, `Delete`: Time $O(1)$ в среднем, эксклюзивная синхронизация.
   - Space: $O(N)$ памяти, пропорционально количеству сохранённых ключей.
+
+---
+
+### Задача 53: Рефакторинг параллельного опроса URL (time.Sleep → WaitGroup → Worker Pool → Fail-Fast через errgroup.WithContext)
+
+**Условие:** Дан фрагмент кода, параллельно опрашивающий список URL. Проведите ревью и последовательно доработайте его по требованиям интервьюера:
+
+```go
+func checkURLs(urls []string) {
+	for _, u := range urls {
+		go func(url string) {
+			if err := fetchURL(url); err != nil {
+				fmt.Println("error:", err)
+			}
+		}(u)
+	}
+	time.Sleep(400 * time.Millisecond)
+}
+```
+
+#### Этап 1. Убрать `time.Sleep` через `sync.WaitGroup`
+- **Проблема:** `time.Sleep` не гарантирует завершения горутин (медленный ответ потеряется, быстрый заставит ждать лишнее время).
+- **Ловушка на собеседовании:** Почему нельзя вызывать `wg.Add(1)` **внутри** самой горутины? Потому что `main` может дойти до `wg.Wait()` раньше, чем планировщик запустит горутины, увидеть счётчик `0` и завершиться. `wg.Add(1)` вызывают строго **до** `go func()` (или в Go 1.25+ используют `wg.Go(...)`).
+
+#### Этап 2. Что сломается при 100 000 URL?
+Если запустить 100 000 горутин одновременно:
+1. Исчерпание эфемерных TCP-портов и сокетов (`EADDRNOTAVAIL`).
+2. Достижение лимита открытых файловых дескрипторов (`ulimit -n`, `too many open files`).
+3. Пик по памяти (стек горутин + HTTP-буферы) и перегрузка целевых серверов / самого сервиса (DNS, TLS handshake).
+- **Решение:** ограничить параллелизм через **Worker Pool** (N воркеров читают `urls` из канала) либо через `errgroup` с `g.SetLimit(maxWorkers)`.
+
+#### Этап 3. Fail-Fast при первой ошибке (`errgroup.WithContext`)
+- **Ловушка собеседования:** Обычный `var g errgroup.Group` **не отменяет** остальные горутины при ошибке! Чтобы остальные воркеры действительно остановились, нужен **`errgroup.WithContext(ctx)`**, а полученный `gCtx` обязан передаваться в отменяемый HTTP-запрос (`http.NewRequestWithContext(gCtx, ...)`).
+
+```go
+package livecoding
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"sync"
+
+	"golang.org/x/sync/errgroup"
+)
+
+func fetchURL(ctx context.Context, client *http.Client, rawURL string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusBadRequest {
+		return fmt.Errorf("%s: unexpected status %d", rawURL, resp.StatusCode)
+	}
+	return nil
+}
+
+// Вариант А (идиоматичный Production): errgroup.WithContext + SetLimit.
+func checkURLsErrGroup(ctx context.Context, client *http.Client, urls []string, maxWorkers int) error {
+	g, gCtx := errgroup.WithContext(ctx)
+	g.SetLimit(maxWorkers)
+
+	for _, u := range urls {
+		if gCtx.Err() != nil {
+			break // не ставим новые задачи, если первая ошибка уже случилась
+		}
+		url := u
+		g.Go(func() error {
+			return fetchURL(gCtx, client, url)
+		})
+	}
+	return g.Wait()
+}
+
+// Вариант Б (чистый stdlib без x/sync): context.WithCancel + sync.Once + Worker Pool.
+func checkURLsStdlib(ctx context.Context, client *http.Client, urls []string, workers int) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	jobs := make(chan string)
+	var (
+		wg      sync.WaitGroup
+		errOnce sync.Once
+		first   error
+	)
+
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for u := range jobs {
+				if err := fetchURL(ctx, client, u); err != nil {
+					errOnce.Do(func() {
+						first = err
+						cancel() // немедленно отменяем остальные запросы
+					})
+					return
+				}
+			}
+		}()
+	}
+
+	go func() {
+		defer close(jobs)
+		for _, u := range urls {
+			select {
+			case jobs <- u:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	wg.Wait()
+	return first
+}
+```
+
+---
+
+### Задача 54: Блиц-ревью 3 классических сниппетов Go-интервью (Slice append, Concurrent map, close(ch) из читателя)
+
+Эти три мини-задачи почти всегда задают подряд на «разминке» перед лайвкодингом.
+
+#### Сниппет А: Слайс, `append` и побочный эффект на базовом массиве
+```go
+func mutate(s []int) {
+	s = append(s, 5)
+}
+
+func main() {
+	arr := []int{1, 2, 3}
+	src := arr[:1] // len=1, cap=3 — общий backing array с arr!
+	mutate(src)
+	fmt.Println(src, arr)
+}
+```
+- **Что выведет:** `[1]` и `[1 5 3]`!
+- **Почему:** структура `src` (указатель, `len=1`, `cap=3`) копируется по значению. Внутри `mutate` `len < cap`, поэтому `append` не аллоцирует новый массив, а пишет `5` в индекс `[1]` **общего** базового массива. Снаружи `src` остался с `len=1` (`[1]`), но `arr` видит обновлённый элемент (`[1 5 3]`).
+- **Сложность операций:** доступ по индексу `arr[i]` — $O(1)$; `append` — **амортизированное $O(1)$** (в худшем случае при нехватке `cap` и реаллокации — $O(N)$ на копирование).
+- **Как убрать side-effect (2 способа):**
+  1. Полное выражение среза (ограничивает `cap`): `src := arr[:1:1]` (`len=1, cap=1` — первый `append` создаст новый массив).
+  2. Независимая копия: `src := slices.Clone(arr[:1])` (или `src := make([]int, 1); copy(src, arr[:1])`).
+- **Как переиспользовать память слайса в цикле без лишних аллокаций:** предварительно выделить ёмкость `buf := make([]T, 0, maxCap)` и сбрасывать длину на каждой итерации `buf = buf[:0]` (если элементы содержат указатели — сначала `clear(buf)` в Go 1.21+, чтобы GC мог собрать старые объекты).
+
+#### Сниппет Б: Конкурентные чтение и запись в `map` (в том числе в разные ключи)
+```go
+m := map[string]int{"a": 1}
+go func() {
+	for {
+		_ = m["a"]
+	}
+}()
+go func() {
+	for {
+		m["b"] = 2 // другой ключ!
+	}
+}()
+```
+- **Что произойдёт:** программа упадёт с **`fatal error: concurrent map read and map write`** (перехватить через `recover()` нельзя).
+- **Почему даже для разных ключей:** обычная `map` не потокобезопасна целиком — при записи выставляется внутренний флаг `hashWriting`, а рост/рехеширование перемещает бакеты в памяти. Но гонка детектится не на каждой итерации гарантированно — для надёжного выявления в тестах обязателен **`go test -race`**.
+- **Исправление и выбор примитива:**
+  - `sync.Mutex` — при частых записях или коротких критических секциях;
+  - `sync.RWMutex` (`RLock` на чтение, `Lock` на запись) — когда чтений кратно больше записей;
+  - `sync.Map` — типобезопасности нет (`any`), оправдана только в двух случаях из документации: 1) ключ пишется один раз и затем многократно читается без изменений (append-only кэш); 2) множество горутин на большом числе ядер CPU работают строго с **непересекающимися** ключами.
+
+#### Сниппет В: Закрытие небуферизованного канала из читателя
+```go
+func main() {
+	ch := make(chan int)
+	go func() {
+		ch <- 1
+	}()
+	time.Sleep(10 * time.Millisecond)
+	close(ch)
+	for v := range ch {
+		fmt.Println(v)
+	}
+}
+```
+- **Что произойдёт:** **`panic: send on closed channel`**!
+- **Почему:** канал небуферизованный (`cap == 0`). Горутина-писатель заблокировалась на строке `ch <- 1` в ожидании читателя, а `main` вместо чтения вызвал `close(ch)` — отправка в закрытый канал вызывает панику.
+- **Правильное исправление (принцип «канал закрывает отправитель»):**
+
+```go
+func main() {
+	ch := make(chan int)
+	go func() {
+		defer close(ch)
+		ch <- 1
+	}()
+	for v := range ch {
+		fmt.Println(v)
+	}
+}
+```
 
 ---
 
